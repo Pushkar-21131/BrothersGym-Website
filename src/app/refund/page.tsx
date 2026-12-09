@@ -35,11 +35,11 @@ export default async function RefundPolicyPage() {
           most likely to dispute later — so it leads, in the danger variant. */}
       <LegalCallout
         variant="danger"
-        icon={<XCircle size={18} className="text-red-400" />}
+        icon={<XCircle size={18} className="text-site-danger" />}
         title="No Refund Policy"
       >
         <p>
-          <strong className="text-red-300">
+          <strong className="text-site-danger">
             All payments to Brothers Gym are strictly non-refundable.
           </strong>
         </p>
@@ -58,7 +58,7 @@ export default async function RefundPolicyPage() {
         <ul>
           <li>
             Once paid, membership fees are{" "}
-            <strong className="text-red-400">100% non-refundable</strong>.
+            <strong className="text-site-danger">100% non-refundable</strong>.
           </li>
           <li>
             This includes all plan durations: 1 month, 3 months, 6 months, and 12 months.
@@ -100,7 +100,7 @@ export default async function RefundPolicyPage() {
             You may cancel your membership at any time by informing the branch owner.
           </li>
           <li>
-            <strong className="text-red-400">
+            <strong className="text-site-danger">
               Cancellation does NOT entitle you to any refund
             </strong>{" "}
             of the fees paid.
@@ -108,7 +108,7 @@ export default async function RefundPolicyPage() {
           <li>Your membership will remain active until its expiry date.</li>
           <li>
             After cancellation, your data will be retained per our{" "}
-            <Link href="/privacy" className="text-yellow-500 underline">
+            <Link href="/privacy" className="text-site-accent underline">
               Privacy Policy
             </Link>
             .
@@ -127,19 +127,19 @@ export default async function RefundPolicyPage() {
         </p>
         <ul>
           <li>
-            <strong className="text-white">Duplicate Payment:</strong> If you accidentally
+            <strong className="text-site-ink">Duplicate Payment:</strong> If you accidentally
             paid twice for the same membership, we will refund the duplicate amount after
             verification.
           </li>
           <li>
-            <strong className="text-white">Payment Not Confirmed:</strong> If your UPI
+            <strong className="text-site-ink">Payment Not Confirmed:</strong> If your UPI
             payment left your account but your membership was not activated, contact us
             with your UPI reference/UTR number — we will verify it against the gym&apos;s
             records and either activate your membership or refund you within 7 working
             days.
           </li>
           <li>
-            <strong className="text-white">Serious Medical Emergency:</strong> In case of a
+            <strong className="text-site-ink">Serious Medical Emergency:</strong> In case of a
             documented serious medical condition preventing gym use, the owner may offer
             credit toward future membership (not a cash refund).
           </li>
@@ -163,19 +163,19 @@ export default async function RefundPolicyPage() {
         </p>
         <ul>
           <li>
-            <strong className="text-white">Timeline:</strong> Refunds will be processed
+            <strong className="text-site-ink">Timeline:</strong> Refunds will be processed
             within 7-10 working days.
           </li>
           <li>
-            <strong className="text-white">Method:</strong> Refunds are sent back to the
+            <strong className="text-site-ink">Method:</strong> Refunds are sent back to the
             UPI ID or bank account you paid from.
           </li>
           <li>
-            <strong className="text-white">No Gateway Deduction:</strong> UPI transfers
+            <strong className="text-site-ink">No Gateway Deduction:</strong> UPI transfers
             carry no payment-gateway fee, so an approved refund is returned in full.
           </li>
           <li>
-            <strong className="text-white">Documentation:</strong> You must provide
+            <strong className="text-site-ink">Documentation:</strong> You must provide
             transaction ID and reason in writing (email or WhatsApp).
           </li>
         </ul>
@@ -234,7 +234,7 @@ export default async function RefundPolicyPage() {
           For any refund-related queries, contact the respective branch owner using the
           contact information below.
         </p>
-        <p className="text-sm text-zinc-500">
+        <p className="text-sm text-site-muted">
           Please include your payment transaction ID, date, and reason for your query.
         </p>
       </LegalSection>

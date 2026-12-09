@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import Script from "next/script";
 import { ArrowRight, ArrowUpRight, Check, ChevronRight, LoaderCircle, MessageCircle, Phone } from "lucide-react";
@@ -17,6 +16,8 @@ import { buildWhatsAppLink, formatDateIn } from "@/lib/whatsapp";
 import { formatINR, istDateString } from "@/lib/utils";
 import { CHECKOUT_LOGO_DATA_URI } from "@/lib/checkout-logo";
 import TurnstileWidget from "@/app/components/turnstile-widget";
+import { useSiteTheme } from "@/app/components/site-theme-select";
+import JoinHeader from "./join-header";
 
 declare global {
   interface Window {
@@ -110,6 +111,7 @@ export default function JoinPlansClient({
   // decided by whether money moved: the gateway's success handler jumps to 5,
   // every way of not paying lands on 4. Step 4 no longer takes any payment, so
   // there is no path from 4 to 5.
+  const theme = useSiteTheme();
   const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(1);
   const [selectedBranch, setSelectedBranch] = useState<Branch | null>(null);
   const [memberType, setMemberType] = useState<"new" | "renewal">("new");
@@ -589,18 +591,11 @@ export default function JoinPlansClient({
         <Script src="https://checkout.razorpay.com/v1/checkout.js" />
       )}
 
-      <a className="join-skip-link" href="#join-main">Skip to membership form</a>
-      <header className="join-site-header">
-        <div className="join-shell join-site-header-inner">
-          <Link href="/" className="join-brand">
-            <Image src="/images/favicon-48.png" alt="" width={40} height={40} unoptimized />
-            <span translate="no">Brothers Gym</span>
-          </Link>
-          <Link href="/join/status" className="join-header-link">
-            Check join status <ArrowUpRight size={15} aria-hidden="true" />
-          </Link>
-        </div>
-      </header>
+      <JoinHeader
+        actionHref="/join/status"
+        actionLabel="Check join status"
+        skipLabel="Skip to membership form"
+      />
 
       <main id="join-main" className="join-shell join-main" tabIndex={-1}>
         {step <= 3 && (
@@ -959,7 +954,7 @@ export default function JoinPlansClient({
                       if (token) setFormError("");
                     }}
                     action="join"
-                    theme="dark"
+                    theme={theme === "system" ? "auto" : theme}
                   />
                 </div>
                 {formError && <p className="join-error" role="alert">{formError}</p>}

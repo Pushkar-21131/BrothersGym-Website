@@ -1,4 +1,6 @@
 import StatusClient from "./status-client";
+import "../join.css";
+import "./status.css";
 
 export const dynamic = "force-dynamic";
 
@@ -20,9 +22,5 @@ export default async function JoinStatusPage({
   const rawRef = Array.isArray(params.ref) ? params.ref[0] : params.ref;
   const initialRef = (rawRef || "").trim();
 
-  return (
-    <div style={{ backgroundColor: "#0a0a0f", minHeight: "100vh" }}>
-      <StatusClient initialRef={initialRef} />
-    </div>
-  );
+  return <StatusClient initialRef={initialRef} />;
 }

@@ -37,9 +37,9 @@ export default async function TermsPage() {
         <p>
           By joining Brothers Gym or using our website, you agree to be bound by these
           Terms &amp; Conditions. If you do not agree, please do not use our services.
-          Membership fees are <strong className="text-red-300">non-refundable</strong> —
+          Membership fees are <strong className="text-site-danger">non-refundable</strong> —
           see our{" "}
-          <Link href="/refund" className="text-yellow-500 underline">
+          <Link href="/refund" className="text-site-accent underline">
             Refund Policy
           </Link>{" "}
           for details.
@@ -53,7 +53,7 @@ export default async function TermsPage() {
             Raya OR Sagar Pur). Cross-branch access is not permitted.
           </li>
           <li>
-            Membership fees are <strong className="text-red-400">non-refundable</strong>{" "}
+            Membership fees are <strong className="text-site-danger">non-refundable</strong>{" "}
             once paid, whether online or offline.
           </li>
           <li>Memberships cannot be transferred to another person.</li>
@@ -73,14 +73,14 @@ export default async function TermsPage() {
       <LegalSection id="payments" icon={<IndianRupee size={18} />} title="2. Payments">
         <ul>
           <li>
-            Online joins are paid by <strong className="text-white">UPI</strong> — scan
+            Online joins are paid by <strong className="text-site-ink">UPI</strong> — scan
             the QR code or tap &ldquo;Open in UPI app&rdquo; on the join page and pay
             directly to the gym&apos;s UPI account from any UPI app (Google Pay, PhonePe,
             Paytm, or your bank).
           </li>
           <li>
             Your membership is{" "}
-            <strong className="text-white">
+            <strong className="text-site-ink">
               activated once the gym confirms your payment
             </strong>
             . This is a manual step and is usually quick during working hours — you can
@@ -90,7 +90,7 @@ export default async function TermsPage() {
           <li>Offline payments (cash) are accepted at the gym reception with a receipt.</li>
           <li>
             All online transactions are{" "}
-            <strong className="text-red-400">final and non-refundable</strong>.
+            <strong className="text-site-danger">final and non-refundable</strong>.
           </li>
           <li>Membership starts from the date of payment confirmation.</li>
           <li>
@@ -114,7 +114,7 @@ export default async function TermsPage() {
           <li>Equipment must be used responsibly and returned to its place after use.</li>
           <li>Wipe down equipment with a towel after use.</li>
           <li>
-            Brothers Gym is <strong className="text-white">NOT responsible</strong> for
+            Brothers Gym is <strong className="text-site-ink">NOT responsible</strong> for
             personal belongings. Please use lockers if provided, or keep valuables with
             you.
           </li>
@@ -145,7 +145,7 @@ export default async function TermsPage() {
         <ul>
           <li>PT sessions must be booked in advance directly with the trainer or owner.</li>
           <li>
-            PT fees are <strong className="text-white">separate</strong> from regular
+            PT fees are <strong className="text-site-ink">separate</strong> from regular
             membership fees.
           </li>
           <li>
@@ -168,10 +168,10 @@ export default async function TermsPage() {
           </li>
           <li>
             Members participate in all activities{" "}
-            <strong className="text-white">at their own risk</strong>.
+            <strong className="text-site-ink">at their own risk</strong>.
           </li>
           <li>
-            Brothers Gym is <strong className="text-white">not liable</strong> for any
+            Brothers Gym is <strong className="text-site-ink">not liable</strong> for any
             injuries, health issues, or medical conditions sustained during workouts or
             resulting from gym activities.
           </li>

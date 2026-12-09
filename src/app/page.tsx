@@ -194,7 +194,7 @@ export default async function Home() {
   // self-serving and will show.
 
   return (
-    <div className="public-site min-h-screen bg-zinc-950 font-sans selection:bg-yellow-500 selection:text-black">
+    <div className="public-site min-h-screen bg-site-bg font-sans selection:bg-yellow-500 selection:text-black">
       <a href="#main-content" className="public-skip-link">Skip to content</a>
       {/* ============ NAVBAR ============ */}
       {/* The navigation stays legible over the footage and darkens on scroll.
@@ -203,7 +203,7 @@ export default async function Home() {
 
       <main id="main-content" tabIndex={-1}>
       {/* ============ HERO ============ */}
-      <section className="relative min-h-[70svh] md:min-h-screen flex items-end pt-20 px-4 md:px-6 border-b border-zinc-800 overflow-hidden">
+      <section className="public-hero relative min-h-[70svh] md:min-h-screen flex items-end pt-20 px-4 md:px-6 border-b border-zinc-800 bg-zinc-950 overflow-hidden">
         <HeroBackground />
         {/* Stronger left fade so text stays readable; logo side stays open */}
         <div className="absolute inset-0 bg-linear-to-r from-black/70 via-black/45 to-black/20"></div>
@@ -318,13 +318,13 @@ export default async function Home() {
       </section>
 
       {/* ============ WHY CHOOSE US ============ */}
-      <section id="about" className="py-10 md:py-20 px-4 md:px-6 border-b border-zinc-800 bg-zinc-900/30 relative overflow-hidden">
+      <section id="about" className="py-10 md:py-20 px-4 md:px-6 border-b border-site-line bg-site-panel/30 relative overflow-hidden">
         <div className="max-w-6xl mx-auto relative z-10">
           <div className="text-center space-y-4 mb-6 md:mb-12">
-            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black uppercase tracking-tight text-white">
-              Why Choose <span className="text-yellow-500">Us</span>
+            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black uppercase tracking-tight text-site-ink">
+              Why Choose <span className="text-site-accent">Us</span>
             </h2>
-            <p className="text-base md:text-lg text-zinc-400 leading-relaxed max-w-3xl mx-auto">
+            <p className="text-base md:text-lg text-site-muted leading-relaxed max-w-3xl mx-auto">
               Founded with a passion for true fitness, Brothers Gym provides top-tier equipment, expert guidance, and an electrifying atmosphere. We believe in raw hard work, dedication, and results.
             </p>
           </div>
@@ -352,13 +352,13 @@ export default async function Home() {
       <ReviewsSection reviews={publicReviews} />
 
       {/* ============ TEAM SECTION ============ */}
-      <section id="staff" className="py-10 md:py-20 px-4 md:px-6 border-b border-zinc-800">
+      <section id="staff" className="py-10 md:py-20 px-4 md:px-6 border-b border-site-line">
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-6 md:mb-12">
-            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black uppercase tracking-tight text-white mb-4">
-              Meet The <span className="text-yellow-500">Team</span>
+            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black uppercase tracking-tight text-site-ink mb-4">
+              Meet The <span className="text-site-accent">Team</span>
             </h2>
-            <p className="text-base md:text-lg text-zinc-400 max-w-2xl mx-auto">
+            <p className="text-base md:text-lg text-site-muted max-w-2xl mx-auto">
               Behind every great transformation is an excellent coach. Get to know the people who will push you past your limits.
             </p>
           </div>
@@ -375,7 +375,7 @@ export default async function Home() {
           />
 
           {allTrainers.length === 0 && (
-            <div className="text-center py-12 text-zinc-400 italic">
+            <div className="text-center py-12 text-site-muted italic">
               Our team profiles are currently being updated. Check back soon!
             </div>
           )}
@@ -389,15 +389,15 @@ export default async function Home() {
           "how much is a membership" for a crawler, plus the internal link that
           gets /plans crawled at all. Gated on `pricing` like the table was — with
           no active plans it says nothing about a price. */}
-      <section className="py-8 md:py-12 px-4 md:px-6 border-b border-zinc-800">
+      <section className="py-8 md:py-12 px-4 md:px-6 border-b border-site-line">
         <div className="max-w-4xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 md:gap-6 rounded-2xl border border-yellow-500/30 bg-yellow-500/5 px-5 py-5 md:px-8 md:py-6">
           <div className="text-center sm:text-left">
-            <p className="text-white font-bold text-base md:text-lg leading-snug">
+            <p className="text-site-ink font-bold text-base md:text-lg leading-snug">
               {pricing
                 ? `Plans from ₹${inr(pricing.monthlyMin)}/month at both Delhi branches.`
                 : "Plans at both Delhi branches."}
             </p>
-            <p className="text-zinc-400 text-sm mt-1">
+            <p className="text-site-muted text-sm mt-1">
               Full price lists, timings, and the questions we get most.
             </p>
           </div>
@@ -584,13 +584,13 @@ function FeatureCard({
   description: string;
 }) {
   return (
-    <div className="border-t border-zinc-700 pt-6 flex items-start gap-4 sm:block">
-      <div className="text-yellow-500 shrink-0 sm:mb-4">{icon}</div>
+    <div className="border-t border-site-control pt-6 flex items-start gap-4 sm:block">
+      <div className="text-site-accent shrink-0 sm:mb-4">{icon}</div>
       <div>
-        <h3 className="text-lg md:text-xl font-black mb-2 text-white uppercase tracking-wide">
+        <h3 className="text-lg md:text-xl font-black mb-2 text-site-ink uppercase tracking-wide">
           {title}
         </h3>
-        <p className="text-zinc-400 text-base leading-relaxed">
+        <p className="text-site-muted text-base leading-relaxed">
           {description}
         </p>
       </div>

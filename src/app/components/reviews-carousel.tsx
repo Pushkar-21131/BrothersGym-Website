@@ -54,9 +54,9 @@ export default function ReviewsCarousel({ children, count }: { children: ReactNo
         {children}
       </div>
       {count > 1 && <div className="mt-4 flex items-center justify-center gap-5 lg:hidden">
-        <button type="button" aria-label="Previous review" aria-controls="member-reviews-track" disabled={current === 0} onClick={() => moveTo(current - 1)} className="min-h-11 min-w-11 rounded-lg border border-zinc-700 bg-zinc-900 flex items-center justify-center text-yellow-500 hover:bg-zinc-800 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"><ChevronLeft size={20} aria-hidden="true" /></button>
-        <p role="status" aria-live="polite" aria-atomic="true" className="text-sm text-zinc-400 tabular-nums">Review <span className="text-white font-bold">{current + 1}</span> of {count}</p>
-        <button type="button" aria-label="Next review" aria-controls="member-reviews-track" disabled={current === count - 1} onClick={() => moveTo(current + 1)} className="min-h-11 min-w-11 rounded-lg border border-zinc-700 bg-zinc-900 flex items-center justify-center text-yellow-500 hover:bg-zinc-800 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"><ChevronRight size={20} aria-hidden="true" /></button>
+        <button type="button" aria-label="Previous review" aria-controls="member-reviews-track" disabled={current === 0} onClick={() => moveTo(current - 1)} className="min-h-11 min-w-11 rounded-lg border border-site-control bg-site-panel flex items-center justify-center text-site-accent hover:bg-site-surface transition-colors disabled:opacity-40 disabled:cursor-not-allowed"><ChevronLeft size={20} aria-hidden="true" /></button>
+        <p role="status" aria-live="polite" aria-atomic="true" className="text-sm text-site-muted tabular-nums">Review <span className="text-site-ink font-bold">{current + 1}</span> of {count}</p>
+        <button type="button" aria-label="Next review" aria-controls="member-reviews-track" disabled={current === count - 1} onClick={() => moveTo(current + 1)} className="min-h-11 min-w-11 rounded-lg border border-site-control bg-site-panel flex items-center justify-center text-site-accent hover:bg-site-surface transition-colors disabled:opacity-40 disabled:cursor-not-allowed"><ChevronRight size={20} aria-hidden="true" /></button>
       </div>}
     </div>
   );

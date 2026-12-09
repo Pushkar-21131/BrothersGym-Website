@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import "@/lib/env-check";
 import { Inter, Outfit } from "next/font/google";
 import { Toaster } from "react-hot-toast";
+import { siteThemeScript } from "@/lib/site-theme";
 import "./globals.css";
 
 // Self-hosted via next/font so the first paint no longer waits on a
@@ -138,8 +139,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   // then blocks.
   const razorpayMode = process.env.PAYMENT_MODE !== "contact";
   return (
-    <html lang="en" className={`${inter.variable} ${outfit.variable}`}>
+    <html lang="en" className={`${inter.variable} ${outfit.variable}`} suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: siteThemeScript }} />
         {/* Fonts are self-hosted via next/font (see inter/outfit above), so
             there's no render-blocking request to Google's font CDN. */}
         {razorpayMode && (

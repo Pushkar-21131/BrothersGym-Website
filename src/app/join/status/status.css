@@ -1,0 +1,98 @@
+.join-status-main {
+  padding-top: clamp(28px, 5vw, 68px);
+}
+
+.join-status-layout {
+  display: grid;
+  grid-template-areas: "intro" "lookup" "help";
+  gap: 24px;
+  max-width: 38rem;
+  margin-inline: auto;
+}
+
+.join-status-intro { grid-area: intro; }
+.join-status-intro h1 {
+  font-size: clamp(2.5rem, 5.35vw, 4.4rem);
+}
+.join-status-intro h1 span { display: block; color: var(--join-yellow); }
+.join-status-intro .join-description { max-width: 36ch; margin-top: 13px; }
+
+.join-status-lookup { grid-area: lookup; min-width: 0; }
+.join-status-panel {
+  padding: clamp(16px, 3.2vw, 28px);
+  border: 1px solid var(--join-line);
+  border-radius: var(--join-radius);
+  background: var(--join-surface);
+}
+.join-status-fields { display: grid; gap: 15px; }
+.join-status-fields input::placeholder { color: var(--join-muted); opacity: 1; }
+.join-status-panel .join-submit { margin-top: 18px; }
+.join-status-privacy {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin-top: 13px;
+  color: var(--join-muted);
+  font-size: .8125rem;
+}
+.join-status-privacy svg { flex-shrink: 0; margin-top: 3px; }
+
+.join-status-help {
+  grid-area: help;
+  align-self: start;
+  padding-top: 17px;
+  border-top: 1px solid var(--join-line);
+}
+.join-status-help h2 { font-size: 1.25rem; }
+.join-status-help .join-description { max-width: 48ch; font-size: .9375rem; }
+.join-status-help a { color: var(--join-yellow); }
+.join-status-help a:hover { color: var(--join-text); }
+
+.join-status-result {
+  --join-status-tone: var(--join-yellow);
+  margin-top: 16px;
+}
+.join-status-result[data-tone="good"] { --join-status-tone: var(--site-success); }
+.join-status-result[data-tone="bad"] { --join-status-tone: var(--site-danger); }
+.join-status-result-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.join-status-result-heading svg { flex-shrink: 0; color: var(--join-status-tone); }
+.join-status-result-heading h2 { min-width: 0; }
+.join-status-result .join-description { font-size: .9375rem; }
+.join-status-progress {
+  max-width: none;
+  margin-block: 17px 12px;
+  font-size: .8125rem;
+}
+.join-status-progress li { min-width: 0; }
+.join-status-progress li svg { flex-shrink: 0; color: var(--join-status-tone); }
+.join-status-result .join-summary-lines { margin-top: 12px; }
+.join-status-gym-id dd { color: var(--join-yellow); font-weight: 700; }
+.join-status-updates { margin-top: 12px; color: var(--join-muted); font-size: .8125rem; }
+.join-status-updates p[role="status"] {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.join-status-updates p[role="status"]::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--join-status-tone);
+}
+
+@media (min-width: 54rem) {
+  .join-status-layout {
+    max-width: none;
+    grid-template-areas: "intro lookup" "help lookup";
+    grid-template-columns: minmax(0, 1fr) minmax(22rem, 29rem);
+    grid-template-rows: auto 1fr;
+    column-gap: clamp(35px, 7vw, 92px);
+    align-items: start;
+  }
+}

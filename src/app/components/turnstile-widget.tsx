@@ -92,6 +92,8 @@ export default function TurnstileWidget({
 
       try {
         setStatus("");
+        // A new widget instance needs a fresh token, including after a theme change.
+        onVerifyRef.current("");
         widgetIdRef.current = window.turnstile.render(containerRef.current, {
           sitekey: siteKey,
           theme,
@@ -103,6 +105,7 @@ export default function TurnstileWidget({
           "refresh-expired": "auto",
           retry: "auto",
           callback: (token: string) => {
+            if (cancelled) return;
             if (DEV) console.log("[Turnstile] verified");
             onVerifyRef.current(token);
           },
@@ -161,7 +164,7 @@ export default function TurnstileWidget({
 
   if (!siteKey) {
     return (
-      <div className="text-xs text-red-400 bg-red-500/10 border border-red-500/30 rounded p-3">
+      <div className="turnstile-error text-xs text-red-400 bg-red-500/10 border border-red-500/30 rounded p-3">
         <p className="font-bold">⚠️ Captcha not configured</p>
         <p className="mt-1">
           Set <code>NEXT_PUBLIC_TURNSTILE_SITE_KEY</code> in <code>.env</code>
@@ -188,7 +191,7 @@ export default function TurnstileWidget({
       />
       <div ref={containerRef} className="turnstile-widget min-h-[65px]" />
       {status && (
-        <p className="text-xs text-zinc-500 mt-2">
+        <p className="turnstile-status text-xs text-zinc-500 mt-2">
           <span className="inline-block animate-pulse text-yellow-500">●</span>{" "}
           {status}
         </p>

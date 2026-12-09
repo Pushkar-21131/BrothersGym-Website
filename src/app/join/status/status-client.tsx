@@ -1,21 +1,31 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
-import toast from "react-hot-toast";
+import { useState, useEffect, useCallback, useRef } from "react";
+import Link from "next/link";
+import {
+  ArrowRight,
+  Check,
+  CircleAlert,
+  CircleCheck,
+  Clock3,
+  LoaderCircle,
+  LockKeyhole,
+  MessageCircle,
+  Phone,
+} from "lucide-react";
 import { getJoinStatus, pollJoinStatus } from "@/app/actions/payments";
 import { buildWhatsAppLink } from "@/lib/whatsapp";
 import { formatDayIST } from "@/lib/manual-join";
+import JoinHeader from "../join-header";
 
 type StatusResult = {
   status: string;
   reference: string;
   memberName: string;
-  amount: number;
   branchName: string;
   branchPhone: string | null;
   gymId: number | null;
   expiry: string | null;
-  claimedAt: string | null;
   hasProof: boolean;
 };
 
@@ -47,35 +57,31 @@ const STATUS_COPY: Record<
   { title: string; text: string; tone: "wait" | "good" | "bad" }
 > = {
   pending: {
-    // This used to say "we haven't received a payment screenshot yet" and tell
-    // them to go back and attach one. There is nothing to attach any more, and
-    // nothing was charged — so the copy's job is to remove the fear that money
-    // has gone somewhere and to say what actually happens next.
-    title: "We have your details",
-    text: "Nothing has been charged. Your details are with the gym and they'll call you to take the payment — or you can walk in and pay at the counter. Your Gym ID is issued the moment they do.",
+    title: "Payment pending",
+    text: "Contact or visit your branch to finish your request. Your Gym ID appears after the gym confirms payment.",
     tone: "wait",
   },
   claimed: {
     // LEGACY. Only reachable by rows created under the old screenshot flow;
     // nothing sets this status now. Left accurate for those rows rather than
     // rewritten, because for them it is still exactly what is happening.
-    title: "Under verification",
-    text: "Your payment screenshot is with the gym. The owner checks it against their own UPI record and your Gym ID is issued the moment he confirms — usually within a few hours. You can leave this page open; it updates by itself.",
+    title: "Payment under review",
+    text: "The gym is checking its payment records. Your Gym ID appears once the payment is confirmed.",
     tone: "wait",
   },
   paid: {
-    title: "Membership confirmed 🎉",
-    text: "Your payment is confirmed and your membership is active. Show your Gym ID at the counter.",
+    title: "Membership confirmed",
+    text: "Show your Gym ID at the front desk.",
     tone: "good",
   },
   rejected: {
-    title: "This request was cancelled",
-    text: "This join request is no longer active. If you believe this is a mistake or you've already paid, please contact the gym.",
+    title: "Request cancelled",
+    text: "Contact your branch with the reference if you’ve already paid or need help with this request.",
     tone: "bad",
   },
   failed: {
-    title: "Something went wrong",
-    text: "This request didn't complete. Please start a new join, or contact the gym for help.",
+    title: "Request incomplete",
+    text: "Start a new request or contact your branch for help.",
     tone: "bad",
   },
 };
@@ -99,46 +105,65 @@ export default function StatusClient({
   const [reference, setReference] = useState(initialRef);
   const [phone, setPhone] = useState("");
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const [result, setResult] = useState<StatusResult | null>(null);
   // Signed, short-lived, and specific to this one request. Exchanged for the
   // reference+phone match below so the polling loop never re-sends either.
   const [pollToken, setPollToken] = useState("");
   const [pollStopped, setPollStopped] = useState(false);
+  const activeToken = useRef("");
+  const errorMessage = useRef<HTMLParagraphElement>(null);
+  const resultHeading = useRef<HTMLHeadingElement>(null);
+  const resultReference = result?.reference;
+
+  useEffect(() => {
+    if (error) errorMessage.current?.focus();
+    else if (resultReference) resultHeading.current?.focus();
+  }, [error, resultReference]);
 
   async function handleCheck(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!reference.trim()) return toast.error("Enter your reference code");
-    if (!phone.trim() || phone.trim().length < 10)
-      return toast.error("Enter your registered 10-digit phone number");
+    if (loading) return;
+    setError("");
+    setResult(null);
+    activeToken.current = "";
+    setPollToken("");
+    setPollStopped(false);
 
-    setLoading(true);
-    const res = await getJoinStatus({
-      reference: reference.trim(),
-      phone: phone.trim(),
-    });
-    setLoading(false);
-
-    if ("error" in res) {
-      toast.error(res.error || "Could not look up that reference.");
-      setResult(null);
-      setPollToken("");
+    if (!reference.trim()) {
+      setError("Enter your reference code.");
+      return;
+    }
+    if (phone.replace(/\D/g, "").length < 10) {
+      setError("Enter the 10-digit mobile number you registered with.");
       return;
     }
 
-    setResult({
-      status: res.status,
-      reference: res.reference,
-      memberName: res.memberName,
-      amount: res.amount,
-      branchName: res.branchName,
-      branchPhone: res.branchPhone,
-      gymId: res.gymId,
-      expiry: res.expiry,
-      claimedAt: res.claimedAt,
-      hasProof: res.hasProof,
-    });
-    setPollToken(res.pollToken);
-    setPollStopped(false);
+    setLoading(true);
+    try {
+      const res = await getJoinStatus({ reference: reference.trim(), phone: phone.trim() });
+      if ("error" in res) {
+        setError(res.error || "Couldn’t check that request. Check both fields and try again.");
+        return;
+      }
+
+      setResult({
+        status: res.status,
+        reference: res.reference,
+        memberName: res.memberName,
+        branchName: res.branchName,
+        branchPhone: res.branchPhone,
+        gymId: res.gymId,
+        expiry: res.expiry,
+        hasProof: res.hasProof,
+      });
+      activeToken.current = res.pollToken;
+      setPollToken(res.pollToken);
+    } catch {
+      setError("Couldn’t check your status. Try again in a moment.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   const status = result?.status ?? null;
@@ -152,42 +177,31 @@ export default function StatusClient({
    * branch are already on screen and there's no reason to send them again.
    */
   const refresh = useCallback(async (): Promise<void> => {
-    if (!pollToken) return;
-    const res = await pollJoinStatus({ token: pollToken });
+    if (!pollToken || activeToken.current !== pollToken) return;
+    try {
+      const res = await pollJoinStatus({ token: pollToken });
+      if (activeToken.current !== pollToken) return;
 
-    if ("error" in res) {
-      // A throttle or a blip resolves itself on the next tick; an expired token
-      // never will, so stop and let the member re-look-up.
-      if (res.error === "expired") {
-        setPollToken("");
-        setPollStopped(true);
+      if ("error" in res) {
+        if (res.error === "expired") {
+          activeToken.current = "";
+          setPollToken("");
+          setPollStopped(true);
+        }
+        return;
       }
-      return;
-    }
 
-    if (res.status === "paid" && res.gymId) {
-      toast.success(`Confirmed! Your Gym ID is #${res.gymId} 🎉`);
+      setResult((prev) => {
+        if (!prev || !LIVE_STATUSES.has(prev.status)) return prev;
+        const gymId = res.gymId ?? prev.gymId;
+        const expiry = res.expiry ?? prev.expiry;
+        if (prev.status === res.status && prev.gymId === gymId &&
+            prev.expiry === expiry && prev.hasProof === res.hasProof) return prev;
+        return { ...prev, status: res.status, gymId, expiry, hasProof: res.hasProof };
+      });
+    } catch {
+      // The next scheduled check can recover from a network failure.
     }
-
-    setResult((prev) => {
-      if (!prev) return prev;
-      // Returning the same object lets React skip the re-render entirely, which
-      // matters when this fires every 8 seconds and usually nothing has changed.
-      if (
-        prev.status === res.status &&
-        prev.gymId === res.gymId &&
-        prev.hasProof === res.hasProof
-      ) {
-        return prev;
-      }
-      return {
-        ...prev,
-        status: res.status,
-        gymId: res.gymId ?? prev.gymId,
-        expiry: res.expiry ?? prev.expiry,
-        hasProof: res.hasProof,
-      };
-    });
   }, [pollToken]);
 
   /**
@@ -250,295 +264,188 @@ export default function StatusClient({
     return buildWhatsAppLink(r.branchPhone || "", msg);
   }
 
+  const isPaid = status === "paid";
+  const progressIndex = isPaid ? (result?.gymId ? 3 : 2) : 1;
+  const StatusIcon = copy?.tone === "good" ? CircleCheck : copy?.tone === "bad" ? CircleAlert : Clock3;
+
   return (
-    <>
-      <div className="bg-effects">
-        <div className="bg-orb bg-orb-1"></div>
-        <div className="bg-orb bg-orb-2"></div>
-        <div className="bg-orb bg-orb-3"></div>
-      </div>
-      <div className="bg-grid"></div>
+    <div className="join-page">
+      <JoinHeader
+        actionHref="/join"
+        actionLabel="Join or renew"
+        skipLabel="Skip to status lookup"
+      />
 
-      <div className="join-container">
-        <div className="join-header">
-          <div className="header-badge">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <circle cx="11" cy="11" r="8" />
-              <line x1="21" y1="21" x2="16.65" y2="16.65" />
-            </svg>
-            Brothers Gym — Membership Status
-          </div>
-          <h1>
-            Check your <span className="highlight">join status</span>
-          </h1>
-          <p>
-            Enter the reference code from your payment screen and your registered
-            phone number to see where your membership stands.
-          </p>
-        </div>
+      <main id="join-main" className="join-shell join-main join-status-main" tabIndex={-1}>
+        <div className="join-status-layout">
+          <header className="join-status-intro">
+            <h1>Membership <span>status</span></h1>
+            <p className="join-description">
+              Check payment and activation for your new membership or renewal.
+            </p>
+          </header>
 
-        <form onSubmit={handleCheck}>
-          <div className="form-card">
-            <div className="form-title">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
-                <polyline points="14 2 14 8 20 8" />
-              </svg>
-              Your reference
-            </div>
-            <div className="form-grid">
-              <div className="form-group full-width">
-                <label className="form-label" htmlFor="status-ref">
-                  Reference code <span className="required">*</span>
-                </label>
-                <input
-                  id="status-ref"
-                  type="text"
-                  className="form-input"
-                  placeholder="e.g. BG-NR-000123"
-                  value={reference}
-                  onChange={(e) => setReference(e.target.value)}
-                  autoComplete="off"
-                />
-              </div>
-              <div className="form-group full-width">
-                <label className="form-label" htmlFor="status-phone">
-                  Registered phone <span className="required">*</span>
-                </label>
-                <input
-                  id="status-phone"
-                  type="tel"
-                  className="form-input"
-                  placeholder="10-digit mobile number"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  maxLength={10}
-                  autoComplete="tel"
-                />
-              </div>
-            </div>
-          </div>
-
-          <button type="submit" className="submit-btn" disabled={loading}>
-            {loading ? (
-              <>
-                <svg
-                  width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-                  style={{ animation: "spin 1s linear infinite" }}
-                >
-                  <path d="M21 12a9 9 0 11-6.219-8.56" />
-                </svg>
-                Checking…
-              </>
-            ) : (
-              <>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <circle cx="11" cy="11" r="8" />
-                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                </svg>
-                Check status
-              </>
-            )}
-          </button>
-        </form>
-
-        {result && copy && (
-          <div
-            className="ack-card"
-            style={{
-              marginTop: 24,
-              borderColor:
-                copy.tone === "good"
-                  ? "rgba(16, 185, 129, 0.3)"
-                  : copy.tone === "bad"
-                    ? "rgba(239, 68, 68, 0.3)"
-                    : "rgba(245, 166, 35, 0.3)",
-            }}
-          >
-            <div
-              className="ack-icon"
-              style={{
-                background:
-                  copy.tone === "good"
-                    ? "var(--success-glow)"
-                    : copy.tone === "bad"
-                      ? "rgba(239, 68, 68, 0.15)"
-                      : "rgba(245, 166, 35, 0.12)",
-                color:
-                  copy.tone === "good"
-                    ? "var(--success)"
-                    : copy.tone === "bad"
-                      ? "#ef4444"
-                      : "var(--gold)",
-              }}
-            >
-              {copy.tone === "good" ? (
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
-                  <polyline points="20 6 9 17 4 12" />
-                </svg>
-              ) : copy.tone === "bad" ? (
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <circle cx="12" cy="12" r="10" />
-                  <line x1="15" y1="9" x2="9" y2="15" />
-                  <line x1="9" y1="9" x2="15" y2="15" />
-                </svg>
-              ) : (
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <circle cx="12" cy="12" r="10" />
-                  <polyline points="12 6 12 12 16 14" />
-                </svg>
-              )}
-            </div>
-            <div className="ack-title">{copy.title}</div>
-            <p className="ack-text">{copy.text}</p>
-
-            {/* Where the request actually is, in three steps.
-                A single status line leaves people guessing whether anything has
-                happened at all; seeing the first step already ticked is what
-                makes the wait feel like progress rather than silence. Hidden for
-                cancelled/failed requests, where a progress bar would be a lie.
-
-                Step 1 used to be "Payment sent · Screenshot attached", which is
-                now false on every new row: nothing is sent and nothing is
-                attached. What is true, and worth confirming, is that their form
-                arrived — so that is what it says. */}
-            {copy.tone !== "bad" && (
-              <ol className="verify-steps">
-                {[
-                  {
-                    label: "Details received",
-                    sub: "Your form is with the gym",
-                    state: "done",
-                  },
-                  {
-                    label:
-                      status === "claimed" ? "Under verification" : "Payment",
-                    sub:
-                      status === "paid"
-                        ? "Received by the gym"
-                        : status === "claimed"
-                          ? result.hasProof
-                            ? "Screenshot with the gym"
-                            : "The gym is checking its record"
-                          : "Pay at the gym — cash or UPI",
-                    state: status === "paid" ? "done" : "active",
-                  },
-                  {
-                    label: "Gym ID issued",
-                    sub: result.gymId ? `#${result.gymId}` : "Membership activated",
-                    state: status === "paid" ? "done" : "todo",
-                  },
-                ].map((s) => (
-                  <li key={s.label} className={`verify-step is-${s.state}`}>
-                    <span className="verify-dot">
-                      {s.state === "done" ? (
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5">
-                          <polyline points="20 6 9 17 4 12" />
-                        </svg>
-                      ) : null}
-                    </span>
-                    <span className="verify-step-body">
-                      <span className="verify-step-label">{s.label}</span>
-                      <span className="verify-step-sub">{s.sub}</span>
-                    </span>
-                  </li>
-                ))}
-              </ol>
-            )}
-
-            {/* Live-update affordances, for any status that can still move on its
-                own — which now includes `pending`, because the owner confirming a
-                counter payment is exactly the change worth watching for. */}
-            {status && LIVE_STATUSES.has(status) &&
-              (isLive ? (
-                <div className="live-badge" aria-live="polite">
-                  <span className="live-dot" aria-hidden="true" />
-                  Updating automatically — no need to refresh
+          <div className="join-status-lookup">
+            <form className="join-status-panel" onSubmit={handleCheck} aria-label="Membership status lookup">
+              <div className="join-status-fields">
+                <div className="join-field">
+                  <label htmlFor="status-ref">Reference code</label>
+                  <input
+                    id="status-ref"
+                    name="reference"
+                    type="text"
+                    placeholder="e.g. BG-NR-000123"
+                    value={reference}
+                    onChange={(e) => {
+                      setReference(e.target.value);
+                      setError("");
+                    }}
+                    autoComplete="off"
+                    autoCapitalize="characters"
+                    spellCheck={false}
+                    required
+                  />
                 </div>
-              ) : pollToken ? (
-                <button
-                  type="button"
-                  className="live-refresh"
-                  onClick={() => {
-                    setPollStopped(false);
-                    void refresh();
-                  }}
-                >
-                  Check again now
-                </button>
-              ) : (
-                <p className="ack-text" style={{ fontSize: 12.5, marginTop: 12 }}>
-                  Live updates have paused. Press <strong>Check status</strong>{" "}
-                  above to resume.
+                <div className="join-field">
+                  <label htmlFor="status-phone">Registered mobile number</label>
+                  <input
+                    id="status-phone"
+                    name="phone"
+                    type="tel"
+                    inputMode="numeric"
+                    placeholder="10-digit mobile number"
+                    value={phone}
+                    onChange={(e) => {
+                      setPhone(e.target.value);
+                      setError("");
+                    }}
+                    autoComplete="tel-national"
+                    required
+                  />
+                </div>
+              </div>
+
+              {error && <p className="join-error" role="alert" ref={errorMessage} tabIndex={-1}>{error}</p>}
+              <button type="submit" className="join-primary join-submit" disabled={loading}>
+                {loading ? <LoaderCircle className="join-spinner" size={18} aria-hidden="true" /> : null}
+                {loading ? "Checking status…" : "Check status"}
+                {loading ? null : <ArrowRight size={17} aria-hidden="true" />}
+              </button>
+              <p className="join-status-privacy">
+                <LockKeyhole size={15} aria-hidden="true" />
+                <span>Details appear after your reference and mobile number match.</span>
+              </p>
+            </form>
+
+            {result && copy && (
+              <section className="join-status-panel join-status-result" data-tone={copy.tone} aria-labelledby="status-result-title">
+                <div className="join-status-result-heading">
+                  <StatusIcon size={22} aria-hidden="true" />
+                  <h2 id="status-result-title" ref={resultHeading} tabIndex={-1}>{copy.title}</h2>
+                </div>
+                <p className="join-description" role="status">
+                  {status === "claimed" && result.hasProof
+                    ? "The gym is checking your payment screenshot. Your Gym ID appears once the payment is confirmed."
+                    : isPaid && !result.gymId
+                      ? "Ask your branch for your Gym ID on your next visit."
+                      : copy.text}
                 </p>
-              ))}
 
-            {result.status === "paid" && result.gymId ? (
-              <div className="order-summary" style={{ textAlign: "left", marginTop: 16 }}>
-                <div className="order-row">
-                  <span className="label">Member</span>
-                  <span className="value">{result.memberName}</span>
-                </div>
-                <div className="order-row">
-                  <span className="label">Gym ID</span>
-                  <span className="value">#{result.gymId}</span>
-                </div>
-                {result.expiry && (
-                  <div className="order-row">
-                    <span className="label">Valid till</span>
-                    <span className="value">{formatDayIST(result.expiry)}</span>
+                {copy.tone !== "bad" && (
+                  <ol className="join-progress join-status-progress" aria-label="Request progress">
+                    {["Request", "Payment", "Gym ID"].map((label, index) => (
+                      <li
+                        key={label}
+                        className={index < progressIndex ? "complete" : undefined}
+                        aria-current={index === progressIndex ? "step" : undefined}
+                      >
+                        {index < progressIndex ? (
+                          <>
+                            <Check size={15} aria-hidden="true" />
+                            <span className="sr-only">Completed </span>
+                          </>
+                        ) : <span>{index + 1}</span>}
+                        {label}
+                      </li>
+                    ))}
+                  </ol>
+                )}
+
+                <dl className="join-summary-lines">
+                  <div><dt>Branch</dt><dd>{result.branchName}</dd></div>
+                  <div><dt>Reference code</dt><dd translate="no">{result.reference}</dd></div>
+                  {isPaid && (
+                    <>
+                      <div><dt>Member</dt><dd>{result.memberName}</dd></div>
+                      {result.gymId ? (
+                        <div className="join-status-gym-id"><dt>Gym ID</dt><dd>#{result.gymId}</dd></div>
+                      ) : null}
+                      {result.expiry && (
+                        <div><dt>Valid through</dt><dd>{formatDayIST(result.expiry)}</dd></div>
+                      )}
+                    </>
+                  )}
+                </dl>
+
+                {status && LIVE_STATUSES.has(status) && (
+                  <div className="join-status-updates">
+                    {isLive ? (
+                      <p role="status">Updates automatically while this page is open.</p>
+                    ) : pollToken ? (
+                      <button
+                        type="button"
+                        className="join-secondary"
+                        onClick={() => {
+                          setPollStopped(false);
+                          void refresh();
+                        }}
+                      >
+                        Check again now
+                      </button>
+                    ) : (
+                      <p>Use <strong>Check status</strong> to resume updates.</p>
+                    )}
                   </div>
                 )}
-                <div className="order-row">
-                  <span className="label">Reference</span>
-                  <span className="value">{result.reference}</span>
-                </div>
-              </div>
-            ) : (
-              <div className="copy-field ack-ref">
-                <div className="copy-field-main">
-                  <div className="copy-field-label">Reference</div>
-                  <div className="copy-field-value">{result.reference}</div>
-                </div>
-              </div>
+
+                {!isPaid && (
+                  <div className="join-result-actions">
+                    {result.branchPhone?.trim() ? (
+                      <>
+                        <a className="join-secondary" href={`tel:${result.branchPhone}`}>
+                          <Phone size={16} aria-hidden="true" /> Call the branch
+                        </a>
+                        <a
+                          className="join-secondary"
+                          href={ownerWhatsAppLink(result)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          <MessageCircle size={16} aria-hidden="true" /> WhatsApp
+                        </a>
+                      </>
+                    ) : (
+                      <Link href="/contact" className="join-secondary">Contact the gym</Link>
+                    )}
+                    {status === "failed" && <Link href="/join" className="join-text-button">Start a new request</Link>}
+                  </div>
+                )}
+              </section>
             )}
           </div>
-        )}
 
-        {result && result.branchPhone && result.status !== "paid" && (
-          <div className="owner-actions">
-            <a className="owner-btn" href={`tel:${result.branchPhone}`}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z" />
-              </svg>
-              <span className="owner-btn-label">
-                Call<span className="btn-more"> the gym</span>
-              </span>
-            </a>
-            <a
-              className="owner-btn whatsapp"
-              href={ownerWhatsAppLink(result)}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <svg viewBox="0 0 24 24" fill="currentColor" stroke="none">
-                <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38c1.45.79 3.08 1.21 4.79 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.8 14.02c-.24.68-1.4 1.3-1.94 1.35-.5.05-1.13.24-3.66-.77-3.08-1.24-5.06-4.4-5.21-4.6-.15-.2-1.24-1.65-1.24-3.15s.79-2.24 1.07-2.54c.28-.3.61-.38.81-.38.2 0 .4 0 .58.01.19.01.44-.07.68.52.24.6.83 2.06.9 2.21.07.15.12.32.02.52-.1.2-.15.32-.3.5-.15.17-.31.38-.44.51-.15.15-.3.31-.13.6.17.3.76 1.25 1.63 2.02 1.12 1 2.06 1.31 2.36 1.46.3.15.47.13.64-.08.17-.2.74-.86.94-1.16.2-.3.4-.25.67-.15.27.1 1.71.81 2 .96.3.15.5.22.57.35.07.12.07.72-.17 1.4z" />
-              </svg>
-              <span className="owner-btn-label">
-                WhatsApp<span className="btn-more"> the gym</span>
-              </span>
-            </a>
-          </div>
-        )}
-
-        <div className="secure-note" style={{ marginTop: 20 }}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-            <path d="M7 11V7a5 5 0 0110 0v4" />
-          </svg>
-          Your details are only shown after your reference and phone number match.
+          <section className="join-status-help" aria-labelledby="status-help-title">
+            <h2 id="status-help-title">Where to find your reference</h2>
+            <p className="join-description">
+              Look on the confirmation screen after submitting your request or in your confirmation email.
+              Use the mobile number you entered on the request.
+            </p>
+            <Link href="/contact" className="join-text-button">
+              Get help from the gym <ArrowRight size={15} aria-hidden="true" />
+            </Link>
+          </section>
         </div>
-      </div>
-    </>
+      </main>
+    </div>
   );
 }

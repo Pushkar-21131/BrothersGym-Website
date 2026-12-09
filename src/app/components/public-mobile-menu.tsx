@@ -54,13 +54,13 @@ export default function PublicMobileMenu({ open, onOpenChange }: { open: boolean
 
   return (
     <div ref={menuRef} className="xl:hidden relative">
-      <button ref={toggleRef} type="button" onClick={() => onOpenChange(!open)} className="min-h-11 min-w-11 flex items-center justify-center rounded-lg border border-zinc-700 bg-zinc-900 text-zinc-200 hover:bg-zinc-800 transition-colors" aria-label={open ? "Close navigation" : "Open navigation"} aria-expanded={open} aria-controls="public-mobile-navigation">
+      <button ref={toggleRef} type="button" onClick={() => onOpenChange(!open)} className="min-h-11 min-w-11 flex items-center justify-center rounded-lg border border-site-control bg-site-panel text-site-text hover:bg-site-surface transition-colors" aria-label={open ? "Close navigation" : "Open navigation"} aria-expanded={open} aria-controls="public-mobile-navigation">
         {open ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
       </button>
       {open && (
-        <div ref={panelRef} id="public-mobile-navigation" className="public-navigation-panel fixed right-4 top-[88px] w-64 max-w-[calc(100vw-2rem)] rounded-xl border border-zinc-700 bg-zinc-900 p-2 max-h-[calc(100svh-104px)] overflow-y-auto overscroll-contain">
+        <div ref={panelRef} id="public-mobile-navigation" className="public-navigation-panel fixed right-4 top-[88px] w-64 max-w-[calc(100vw-2rem)] rounded-xl border border-site-control bg-site-panel p-2 max-h-[calc(100svh-104px)] overflow-y-auto overscroll-contain">
           {NAV_ITEMS.map((item) => {
-            const className = "flex min-h-11 items-center px-4 py-3 rounded-lg hover:bg-zinc-800 text-zinc-200 hover:text-yellow-500 transition-colors text-sm font-medium";
+            const className = "flex min-h-11 items-center px-4 py-3 rounded-lg hover:bg-site-surface text-site-text hover:text-site-accent transition-colors text-sm font-medium";
             return item.href.startsWith("#") ? (
               <a key={item.href} href={home + item.href} onClick={() => onOpenChange(false)} className={className}>{item.label}</a>
             ) : (

@@ -64,7 +64,7 @@ export default async function PrivacyPolicyPage() {
             <li>Fitness goals and workout preferences</li>
             <li>Attendance and gym visit records</li>
           </ul>
-          <p className="text-sm text-zinc-500">
+          <p className="text-sm text-site-muted">
             Providing health information is optional but recommended for your safety.
           </p>
         </LegalSubSection>
@@ -90,29 +90,29 @@ export default async function PrivacyPolicyPage() {
       <LegalSection id="use" icon={<Users size={18} />} title="2. How We Use Your Information">
         <ul>
           <li>
-            <strong className="text-white">Membership Management:</strong> To create and
+            <strong className="text-site-ink">Membership Management:</strong> To create and
             manage your gym membership, track expiry, and process renewals.
           </li>
           <li>
-            <strong className="text-white">Communication:</strong> To send you WhatsApp or
+            <strong className="text-site-ink">Communication:</strong> To send you WhatsApp or
             SMS reminders about membership renewals, payment confirmations, and important
             updates.
           </li>
           <li>
-            <strong className="text-white">Payment Processing:</strong> To confirm online
+            <strong className="text-site-ink">Payment Processing:</strong> To confirm online
             UPI payments made directly to the gym&apos;s UPI account and activate your
             membership.
           </li>
           <li>
-            <strong className="text-white">Safety &amp; Emergency:</strong> To contact
+            <strong className="text-site-ink">Safety &amp; Emergency:</strong> To contact
             your emergency contact in case of any medical emergency at the gym.
           </li>
           <li>
-            <strong className="text-white">Legal Compliance:</strong> To comply with any
+            <strong className="text-site-ink">Legal Compliance:</strong> To comply with any
             legal, tax, or regulatory requirements.
           </li>
           <li>
-            <strong className="text-white">Service Improvement:</strong> To improve our
+            <strong className="text-site-ink">Service Improvement:</strong> To improve our
             gym services, equipment, and member experience.
           </li>
         </ul>
@@ -125,39 +125,39 @@ export default async function PrivacyPolicyPage() {
         </p>
         <ul>
           <li>
-            <strong className="text-white">Encrypted Storage:</strong> All data is stored
+            <strong className="text-site-ink">Encrypted Storage:</strong> All data is stored
             in encrypted PostgreSQL databases.
           </li>
           <li>
-            <strong className="text-white">Password Protection:</strong> All passwords are
+            <strong className="text-site-ink">Password Protection:</strong> All passwords are
             hashed using bcrypt (industry standard, cannot be reversed).
           </li>
           <li>
-            <strong className="text-white">HTTPS Encryption:</strong> All data transfer is
+            <strong className="text-site-ink">HTTPS Encryption:</strong> All data transfer is
             encrypted via HTTPS/TLS.
           </li>
           <li>
-            <strong className="text-white">Rate Limiting:</strong> Login attempts are
+            <strong className="text-site-ink">Rate Limiting:</strong> Login attempts are
             rate-limited to prevent brute force attacks.
           </li>
           <li>
-            <strong className="text-white">Two-Factor Authentication (2FA):</strong> Owner
+            <strong className="text-site-ink">Two-Factor Authentication (2FA):</strong> Owner
             accounts use OTP verification via email for login.
           </li>
           <li>
-            <strong className="text-white">Access Control:</strong> Only authorized staff
+            <strong className="text-site-ink">Access Control:</strong> Only authorized staff
             can access member data, with granular permissions per staff.
           </li>
           <li>
-            <strong className="text-white">Session Management:</strong> Auto-logout after
+            <strong className="text-site-ink">Session Management:</strong> Auto-logout after
             30 minutes of inactivity.
           </li>
           <li>
-            <strong className="text-white">Bot Protection:</strong> Cloudflare Turnstile
+            <strong className="text-site-ink">Bot Protection:</strong> Cloudflare Turnstile
             protects login pages from bot attacks.
           </li>
           <li>
-            <strong className="text-white">No Card Details Collected:</strong> Online
+            <strong className="text-site-ink">No Card Details Collected:</strong> Online
             payments are made by UPI inside your own UPI app. We never see or store your
             card, bank, or UPI PIN details — only the amount and an optional reference
             number you share to help us confirm the payment.
@@ -176,25 +176,25 @@ export default async function PrivacyPolicyPage() {
         </p>
         <ul>
           <li>
-            <strong className="text-white">UPI Apps &amp; Banks:</strong> Online payments
+            <strong className="text-site-ink">UPI Apps &amp; Banks:</strong> Online payments
             are made by UPI directly from your app (Google Pay, PhonePe, Paytm, or your
             bank) to the gym&apos;s UPI account, over India&apos;s RBI-operated UPI
             network. We never see or store your payment credentials.
           </li>
           <li>
-            <strong className="text-white">Resend:</strong> For sending OTP verification
+            <strong className="text-site-ink">Resend:</strong> For sending OTP verification
             emails and password reset codes.
           </li>
           <li>
-            <strong className="text-white">MSG91:</strong> DLT-approved SMS provider for
+            <strong className="text-site-ink">MSG91:</strong> DLT-approved SMS provider for
             sending membership reminders (if enabled).
           </li>
           <li>
-            <strong className="text-white">Google Maps:</strong> For displaying gym
+            <strong className="text-site-ink">Google Maps:</strong> For displaying gym
             location and directions.
           </li>
           <li>
-            <strong className="text-white">Cloudflare:</strong> For bot protection on
+            <strong className="text-site-ink">Cloudflare:</strong> For bot protection on
             login pages.
           </li>
         </ul>
@@ -204,24 +204,24 @@ export default async function PrivacyPolicyPage() {
         <p>You have the following rights over your personal data:</p>
         <ul>
           <li>
-            <strong className="text-white">Right to Access:</strong> Request a copy of all
+            <strong className="text-site-ink">Right to Access:</strong> Request a copy of all
             data we have about you.
           </li>
           <li>
-            <strong className="text-white">Right to Correction:</strong> Request
+            <strong className="text-site-ink">Right to Correction:</strong> Request
             correction of any inaccurate information.
           </li>
           <li>
-            <strong className="text-white">Right to Deletion:</strong> Request deletion of
+            <strong className="text-site-ink">Right to Deletion:</strong> Request deletion of
             your data after your membership ends (subject to legal retention
             requirements).
           </li>
           <li>
-            <strong className="text-white">Right to Opt-Out:</strong> Opt out of marketing
+            <strong className="text-site-ink">Right to Opt-Out:</strong> Opt out of marketing
             SMS/WhatsApp reminders at any time.
           </li>
           <li>
-            <strong className="text-white">Right to Portability:</strong> Request your
+            <strong className="text-site-ink">Right to Portability:</strong> Request your
             data in a portable format (Excel/CSV).
           </li>
         </ul>
@@ -249,15 +249,15 @@ export default async function PrivacyPolicyPage() {
         <p>We use minimal cookies necessary for the website to function:</p>
         <ul>
           <li>
-            <strong className="text-white">Authentication cookies:</strong> To keep you
+            <strong className="text-site-ink">Authentication cookies:</strong> To keep you
             logged in.
           </li>
           <li>
-            <strong className="text-white">Session cookies:</strong> To maintain your
+            <strong className="text-site-ink">Session cookies:</strong> To maintain your
             session state.
           </li>
           <li>
-            <strong className="text-white">CSRF protection cookies:</strong> To protect
+            <strong className="text-site-ink">CSRF protection cookies:</strong> To protect
             against cross-site request forgery attacks.
           </li>
         </ul>
@@ -290,11 +290,11 @@ export default async function PrivacyPolicyPage() {
         </p>
         <LegalCallout variant="neutral">
           <p>
-            <strong className="text-yellow-500">Grievance Officer:</strong> The respective
+            <strong className="text-site-accent">Grievance Officer:</strong> The respective
             branch owner (see contact section below).
           </p>
           <p>
-            <strong className="text-yellow-500">Response Time:</strong> Within 30 days as
+            <strong className="text-site-accent">Response Time:</strong> Within 30 days as
             per DPDP Act 2023.
           </p>
         </LegalCallout>

@@ -96,12 +96,12 @@ export default function TrainersTabs({ branches, trainers, owners }: Props) {
         {/* Header with tabs on the right */}
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-5 md:mb-8">
           <div className="flex items-center gap-3">
-            <div className="w-1 h-8 bg-zinc-500 rounded-full"></div>
-            <h3 className="text-2xl md:text-3xl font-black uppercase tracking-wide text-zinc-300">
+            <div className="w-1 h-8 bg-site-control rounded-full"></div>
+            <h3 className="text-2xl md:text-3xl font-black uppercase tracking-wide text-site-text">
               Trainers
             </h3>
             {activeBranch && (
-              <span className="inline-flex items-center gap-1 text-xs bg-yellow-500/20 text-yellow-500 px-3 py-1 rounded-full font-bold">
+              <span className="inline-flex items-center gap-1 text-xs bg-yellow-500/20 text-site-accent px-3 py-1 rounded-full font-bold">
                 <MapPin size={12} /> {activeBranch.code}
               </span>
             )}
@@ -109,7 +109,7 @@ export default function TrainersTabs({ branches, trainers, owners }: Props) {
 
           {/* Branch tabs */}
           {branches.length > 1 && (
-            <div className="inline-flex bg-zinc-900 border border-zinc-800 rounded-lg p-1 self-start md:self-auto">
+            <div className="inline-flex bg-site-panel border border-site-line rounded-lg p-1 self-start md:self-auto">
               {branches.map((b) => (
                 <button
                   key={b.id}
@@ -119,7 +119,7 @@ export default function TrainersTabs({ branches, trainers, owners }: Props) {
                   className={`px-4 py-2 rounded text-xs font-black uppercase tracking-wider transition-all ${
                     activeBranchId === b.id
                       ? "bg-yellow-500 text-black shadow-lg"
-                      : "text-zinc-400 hover:text-white"
+                      : "text-site-muted hover:text-site-ink"
                   }`}
                 >
                   {b.name}
@@ -131,12 +131,12 @@ export default function TrainersTabs({ branches, trainers, owners }: Props) {
 
         {/* Trainer cards */}
         {filteredTrainers.length === 0 ? (
-          <div className="bg-zinc-900/40 border border-zinc-800 border-dashed rounded-2xl p-12 text-center">
-            <User size={40} className="text-zinc-700 mx-auto mb-3" />
-            <p className="text-zinc-500 text-sm">
+          <div className="bg-site-panel/40 border border-site-line border-dashed rounded-2xl p-12 text-center">
+            <User size={40} className="text-site-muted mx-auto mb-3" />
+            <p className="text-site-muted text-sm">
               No trainers listed at {activeBranch?.name} yet.
             </p>
-            <p className="text-xs text-zinc-600 mt-1">Check back soon!</p>
+            <p className="text-xs text-site-muted mt-1">Check back soon!</p>
           </div>
         ) : (
           // Same two-up phone grid as the owners above — see the note there.
@@ -149,10 +149,10 @@ export default function TrainersTabs({ branches, trainers, owners }: Props) {
 
         {/* Bottom info bar */}
         {filteredTrainers.length > 0 && minFee > 0 && (
-          <div className="mt-6 md:mt-8 flex items-center justify-center gap-2 text-sm text-yellow-500/80">
+          <div className="mt-6 md:mt-8 flex items-center justify-center gap-2 text-sm text-site-accent">
             <span>
               Personal training starts at{" "}
-              <span className="font-black text-yellow-500">{formatINR(minFee)}/month</span>
+              <span className="font-black text-site-accent">{formatINR(minFee)}/month</span>
             </span>
           </div>
         )}
@@ -199,14 +199,14 @@ function TrainerCard({ trainer, isOwner = false }: { trainer: Trainer; isOwner?:
   }, [expanded, trainer.experience]);
 
   return (
-    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden group hover:border-yellow-500/50 transition-all duration-300 hover:-translate-y-1">
+    <div className="bg-site-panel border border-site-line rounded-2xl overflow-hidden group hover:border-yellow-500/50 transition-all duration-300 hover:-translate-y-1">
       {/* 7/8 is portrait, which is what a trainer photo is — they are all shot
           upright. Kept at every width rather than swapped for a landscape frame
           on phones: object-cover only ever shows part of the photo, so the frame
           has to match its shape or it crops to a horizontal slice through the
           face. Same proportion everywhere means the crop the owner approved in
           the admin preview is the crop a member sees. */}
-      <div className="aspect-7/8 bg-zinc-800 relative overflow-hidden">
+      <div className="public-trainer-photo aspect-7/8 bg-site-surface relative overflow-hidden">
         {photoSrc && photoSrc !== failedPhoto ? (
           <img
             ref={photoRef}
@@ -221,7 +221,7 @@ function TrainerCard({ trainer, isOwner = false }: { trainer: Trainer; isOwner?:
           />
         ) : (
           <div role="img" aria-label={`Portrait unavailable for ${trainer.name}`} className="w-full h-full flex items-center justify-center">
-            <User size={72} className="text-zinc-700" />
+            <User size={72} className="text-site-muted" />
           </div>
         )}
 
@@ -293,7 +293,7 @@ function TrainerCard({ trainer, isOwner = false }: { trainer: Trainer; isOwner?:
         <div>
           <p
             ref={experienceRef}
-            className={`text-xs text-zinc-400 leading-relaxed min-h-8 ${
+            className={`text-xs text-site-muted leading-relaxed min-h-8 ${
               expanded ? "" : "line-clamp-2"
             }`}
           >
@@ -304,7 +304,7 @@ function TrainerCard({ trainer, isOwner = false }: { trainer: Trainer; isOwner?:
               type="button"
               onClick={() => setExpanded((v) => !v)}
               aria-expanded={expanded}
-              className="mt-1 text-[10px] font-black uppercase tracking-wider text-yellow-500/80 hover:text-yellow-500 transition-colors"
+              className="mt-1 text-[10px] font-black uppercase tracking-wider text-site-accent hover:underline"
             >
               {expanded ? "Less" : "More"}
             </button>
@@ -314,11 +314,11 @@ function TrainerCard({ trainer, isOwner = false }: { trainer: Trainer; isOwner?:
         {/* Label and price both step down on phones so the row still reads at
             ~140px of content width instead of pushing "₹5,000" past the card
             edge. */}
-        <div className="flex items-center justify-between gap-2 pt-3 border-t border-zinc-800">
-          <span className="text-[9px] sm:text-[10px] font-bold text-zinc-500 uppercase tracking-wide sm:tracking-widest whitespace-nowrap">
+        <div className="flex items-center justify-between gap-2 pt-3 border-t border-site-line">
+          <span className="text-[9px] sm:text-[10px] font-bold text-site-muted uppercase tracking-wide sm:tracking-widest whitespace-nowrap">
             PT / month
           </span>
-          <span className="text-base sm:text-lg font-black text-yellow-500 whitespace-nowrap">
+          <span className="text-base sm:text-lg font-black text-site-accent whitespace-nowrap">
             {formatINR(trainer.ptFee)}
           </span>
         </div>

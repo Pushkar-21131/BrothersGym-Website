@@ -64,7 +64,7 @@ export async function generateMetadata(): Promise<Metadata> {
 function PriceCell({ plans, last }: { plans: PricedPlan[]; last?: boolean }) {
   const pad = last ? "pl-1.5 pr-4 md:pr-5" : "px-1.5";
   if (plans.length === 0) {
-    return <td className={`${pad} py-2.5 text-right align-top text-zinc-600`}>—</td>;
+    return <td className={`${pad} py-2.5 text-right align-top text-site-muted`}>—</td>;
   }
   return (
     <td className={`${pad} py-2.5 text-right align-top whitespace-nowrap`}>
@@ -74,13 +74,13 @@ function PriceCell({ plans, last }: { plans: PricedPlan[]; last?: boolean }) {
         return (
           <span key={`${plan.name}-${plan.price}`} className="block">
             {plans.length > 1 && (
-              <span className="block text-[9px] font-normal text-zinc-400 leading-tight">
+              <span className="block text-[9px] font-normal text-site-muted leading-tight">
                 {plan.name}
               </span>
             )}
-            <span className="text-yellow-500 font-black">₹{inr(plan.price)}</span>
+            <span className="text-site-accent font-black">₹{inr(plan.price)}</span>
             {perMonth > 0 && (
-              <span className="block text-[9px] md:text-[10px] font-normal text-zinc-500 leading-tight">
+              <span className="block text-[9px] md:text-[10px] font-normal text-site-muted leading-tight">
                 ₹{inr(perMonth)}/mo
               </span>
             )}
@@ -170,20 +170,20 @@ export default async function PlansPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-zinc-950 font-sans selection:bg-yellow-500 selection:text-black">
+    <div className="public-site min-h-screen bg-site-bg font-sans selection:bg-yellow-500 selection:text-black">
       <PublicNavbar />
 
       {/* pt-28 clears the fixed 80px bar, which sits over the top of this page
           the same way it sits over the hero on the homepage. */}
-      <section className="pt-28 md:pt-36 pb-10 md:pb-14 px-4 md:px-6 border-b border-zinc-800">
+      <section className="pt-28 md:pt-36 pb-10 md:pb-14 px-4 md:px-6 border-b border-site-line">
         <div className="max-w-4xl mx-auto text-center">
-          <p className="text-yellow-500 text-xs md:text-sm font-bold tracking-[0.4em] uppercase mb-3">
+          <p className="text-site-accent text-xs md:text-sm font-bold tracking-[0.4em] uppercase mb-3">
             — Brothers Gym —
           </p>
-          <h1 className="text-4xl md:text-6xl font-black uppercase tracking-tight text-white mb-4">
-            Plans &amp; <span className="text-yellow-500">FAQ</span>
+          <h1 className="text-4xl md:text-6xl font-black uppercase tracking-tight text-site-ink mb-4">
+            Plans &amp; <span className="text-site-accent">FAQ</span>
           </h1>
-          <p className="text-sm md:text-base text-zinc-400 max-w-2xl mx-auto">
+          <p className="text-sm md:text-base text-site-muted max-w-2xl mx-auto">
             Every plan at both branches, at every duration — and the answers to what
             people ask us most before they join.
           </p>
@@ -192,16 +192,16 @@ export default async function PlansPage() {
 
       {/* ============ PRICING ============ */}
       {pricing ? (
-        <section id="pricing" className="py-10 md:py-20 px-4 md:px-6 border-b border-zinc-800">
+        <section id="pricing" className="py-10 md:py-20 px-4 md:px-6 border-b border-site-line">
           <div className="max-w-4xl mx-auto">
             <div className="text-center mb-5 md:mb-9">
-              <p className="text-yellow-500 text-xs md:text-sm font-bold tracking-[0.4em] uppercase mb-3">
+              <p className="text-site-accent text-xs md:text-sm font-bold tracking-[0.4em] uppercase mb-3">
                 — Membership —
               </p>
-              <h2 className="text-4xl md:text-6xl font-black uppercase tracking-tight text-white mb-3">
-                Plans &amp; <span className="text-yellow-500">Pricing</span>
+              <h2 className="text-4xl md:text-6xl font-black uppercase tracking-tight text-site-ink mb-3">
+                Plans &amp; <span className="text-site-accent">Pricing</span>
               </h2>
-              <p className="text-sm md:text-base text-zinc-400 max-w-xl mx-auto">
+              <p className="text-sm md:text-base text-site-muted max-w-xl mx-auto">
                 Both tiers at every duration — with or without cardio access. Each
                 branch prices its own.
               </p>
@@ -236,17 +236,17 @@ export default async function PlansPage() {
                 return (
                   <div
                     key={branch.id}
-                    className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden"
+                    className="bg-site-panel border border-site-line rounded-2xl overflow-hidden"
                   >
                     {/* Name and the call to action share a line. The button used
                         to sit in a footer band of its own, which cost every
                         reader a row of height for one link. */}
-                    <div className="flex items-center justify-between gap-3 px-4 md:px-5 py-3 border-b border-zinc-800">
+                    <div className="flex items-center justify-between gap-3 px-4 md:px-5 py-3 border-b border-site-line">
                       <div className="min-w-0">
-                        <h3 className="text-lg md:text-xl font-black uppercase tracking-widest text-white leading-none">
+                        <h3 className="text-lg md:text-xl font-black uppercase tracking-widest text-site-ink leading-none">
                           {branch.name}
                         </h3>
-                        <p className="text-[10px] text-zinc-500 uppercase tracking-widest mt-1.5 truncate">
+                        <p className="text-[10px] text-site-muted uppercase tracking-widest mt-1.5 truncate">
                           {branch.address.split(",").slice(0, 2).join(",")}
                         </p>
                       </div>
@@ -261,7 +261,7 @@ export default async function PlansPage() {
 
                     <table className="w-full text-[13px] md:text-sm">
                       <thead>
-                        <tr className="text-[9px] md:text-[10px] uppercase tracking-[0.15em] text-zinc-500">
+                        <tr className="text-[9px] md:text-[10px] uppercase tracking-[0.15em] text-site-muted">
                           <th scope="col" className="text-left font-bold pl-4 md:pl-5 pr-1 py-2.5">
                             Duration
                           </th>
@@ -278,10 +278,10 @@ export default async function PlansPage() {
                           const at = plans.filter((p) => p.durationDays === days);
                           const months = Math.max(1, Math.round(days / 30));
                           return (
-                            <tr key={days} className="border-t border-zinc-800/70">
+                            <tr key={days} className="border-t border-site-line/70">
                               <th
                                 scope="row"
-                                className="text-left align-top font-semibold text-zinc-200 pl-4 md:pl-5 pr-1 py-2.5 whitespace-nowrap"
+                                className="text-left align-top font-semibold text-site-text pl-4 md:pl-5 pr-1 py-2.5 whitespace-nowrap"
                               >
                                 {months} {months === 1 ? "Month" : "Months"}
                               </th>
@@ -303,11 +303,11 @@ export default async function PlansPage() {
         // The old homepage simply hid the section, which was safe when it was
         // one section among nine; here it would leave a page headed "Plans &
         // Pricing" with no prices on it at all.
-        <section className="py-10 md:py-20 px-4 md:px-6 border-b border-zinc-800">
-          <p className="max-w-4xl mx-auto text-center text-sm md:text-base text-zinc-400">
+        <section className="py-10 md:py-20 px-4 md:px-6 border-b border-site-line">
+          <p className="max-w-4xl mx-auto text-center text-sm md:text-base text-site-muted">
             Our current price list is being updated. Call either branch and we&apos;ll
             confirm today&apos;s rates, or start your membership on our{" "}
-            <Link href="/join" className="text-yellow-500 hover:text-yellow-400">
+            <Link href="/join" className="text-site-accent hover:text-site-accent">
               Join Online
             </Link>{" "}
             page.
@@ -316,16 +316,16 @@ export default async function PlansPage() {
       )}
 
       {/* ============ FAQ ============ */}
-      <section id="faq" className="py-10 md:py-20 px-4 md:px-6 border-b border-zinc-800">
+      <section id="faq" className="py-10 md:py-20 px-4 md:px-6 border-b border-site-line">
         <div className="max-w-4xl mx-auto">
           <div className="text-center mb-6 md:mb-10">
             <div className="inline-flex items-center justify-center w-14 h-14 bg-yellow-500/10 border border-yellow-500/30 rounded-full mb-4">
-              <HelpCircle size={24} className="text-yellow-500" />
+              <HelpCircle size={24} className="text-site-accent" />
             </div>
             <h2 className="text-4xl md:text-6xl font-black uppercase tracking-tight mb-4">
-              Frequently Asked <span className="text-yellow-500">Questions</span>
+              Frequently Asked <span className="text-site-accent">Questions</span>
             </h2>
-            <p className="text-zinc-400 text-base md:text-lg">
+            <p className="text-site-muted text-base md:text-lg">
               Everything you need to know before walking through our doors.
             </p>
           </div>
@@ -334,17 +334,17 @@ export default async function PlansPage() {
             {faqs.map((faq, i) => (
               <details
                 key={i}
-                className="group bg-zinc-900 border border-zinc-800 hover:border-yellow-500/30 rounded-xl overflow-hidden transition-colors"
+                className="group bg-site-panel border border-site-line hover:border-yellow-500/30 rounded-xl overflow-hidden transition-colors"
               >
-                <summary className="font-bold cursor-pointer text-white flex justify-between items-center p-5 gap-4 list-none">
+                <summary className="font-bold cursor-pointer text-site-ink flex justify-between items-center p-5 gap-4 list-none">
                   <span className="text-sm md:text-base">{faq.q}</span>
-                  <span className="w-8 h-8 bg-yellow-500/20 group-hover:bg-yellow-500 text-yellow-500 group-hover:text-black rounded-lg flex items-center justify-center transition-colors shrink-0 text-lg font-black">
+                  <span className="w-8 h-8 bg-yellow-500/20 group-hover:bg-yellow-500 text-site-accent group-hover:text-black rounded-lg flex items-center justify-center transition-colors shrink-0 text-lg font-black">
                     <span className="group-open:hidden">+</span>
                     <span className="hidden group-open:inline">−</span>
                   </span>
                 </summary>
                 <div className="px-5 pb-5">
-                  <p className="text-zinc-400 leading-relaxed text-sm md:text-base border-t border-zinc-800 pt-4">
+                  <p className="text-site-muted leading-relaxed text-sm md:text-base border-t border-site-line pt-4">
                     {faq.a}
                   </p>
                 </div>

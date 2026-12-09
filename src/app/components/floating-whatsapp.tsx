@@ -89,7 +89,7 @@ export default function FloatingWhatsApp({ branches }: { branches: WhatsAppBranc
     >
       {/* Popup with branch options */}
       {open && (
-        <div id="whatsapp-branches" role="region" aria-label="Choose a branch to chat with" className="bg-zinc-900 border border-zinc-700 rounded-2xl overflow-hidden w-72 max-w-[calc(100vw-2.5rem)]">
+        <div id="whatsapp-branches" role="region" aria-label="Choose a branch to chat with" className="bg-site-panel border border-site-control rounded-2xl overflow-hidden w-72 max-w-[calc(100vw-2.5rem)]">
           {/* Header */}
           <div className="bg-green-500 p-4 flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -118,14 +118,14 @@ export default function FloatingWhatsApp({ branches }: { branches: WhatsAppBranc
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => setOpen(false)}
-                className="flex items-center gap-3 p-3 rounded-lg bg-zinc-800 hover:bg-green-500/10 hover:border-green-500 border border-transparent transition-colors group"
+                className="flex items-center gap-3 p-3 rounded-lg bg-site-surface hover:bg-green-500/10 hover:border-green-500 border border-transparent transition-colors group"
               >
                 <div className="w-10 h-10 bg-yellow-500/20 border border-yellow-500/30 rounded-lg flex items-center justify-center shrink-0 group-hover:bg-green-500 group-hover:border-green-500 transition-colors">
-                  <Building2 size={16} className="text-yellow-500 group-hover:text-green-950 transition-colors" aria-hidden="true" />
+                  <Building2 size={16} className="text-site-accent group-hover:text-green-950 transition-colors" aria-hidden="true" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-white font-bold text-sm truncate">{branch.name}</p>
-                  <p className="text-zinc-400 text-xs truncate">
+                  <p className="text-site-ink font-bold text-sm truncate">{branch.name}</p>
+                  <p className="text-site-muted text-xs truncate">
                     {branch.ownerName || "Brothers Gym"}
                   </p>
                 </div>
@@ -137,8 +137,8 @@ export default function FloatingWhatsApp({ branches }: { branches: WhatsAppBranc
           </div>
 
           {/* Footer note */}
-          <div className="bg-zinc-950/50 px-4 py-2 border-t border-zinc-800">
-            <p className="text-xs text-zinc-400 text-center">
+          <div className="bg-site-bg/50 px-4 py-2 border-t border-site-line">
+            <p className="text-xs text-site-muted text-center">
               Replies usually within 1 hour
             </p>
           </div>

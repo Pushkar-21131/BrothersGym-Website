@@ -34,18 +34,18 @@ export default function ReviewsSection({ reviews }: { reviews: Review[] }) {
   return (
     <section
       id="reviews"
-      className="py-8 md:py-16 px-4 md:px-6 border-b border-zinc-800 bg-zinc-900/30"
+      className="py-8 md:py-16 px-4 md:px-6 border-b border-site-line bg-site-panel/30"
     >
       <div className="max-w-7xl mx-auto">
         <div className="text-center mb-5 md:mb-8">
-          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black uppercase tracking-tight text-white mb-4">
-            What Our <span className="text-yellow-500">Members Say</span>
+          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black uppercase tracking-tight text-site-ink mb-4">
+            What Our <span className="text-site-accent">Members Say</span>
           </h2>
           {/* Overall Rating */}
           <div className="inline-flex flex-wrap justify-center items-center gap-2">
-            <Star size={16} aria-hidden="true" className="text-yellow-500 fill-yellow-500" />
-            <span className="font-bold text-white tabular-nums">{avgRating.toFixed(1)}<span className="sr-only"> out of 5</span></span>
-            <span className="text-sm text-zinc-400">
+            <Star size={16} aria-hidden="true" className="text-site-accent fill-site-accent" />
+            <span className="font-bold text-site-ink tabular-nums">{avgRating.toFixed(1)}<span className="sr-only"> out of 5</span></span>
+            <span className="text-sm text-site-muted">
               · {reviews.length} member {reviews.length === 1 ? "review" : "reviews"}
             </span>
           </div>
@@ -57,7 +57,7 @@ export default function ReviewsSection({ reviews }: { reviews: Review[] }) {
             <article
               key={review.id}
               aria-label={`Review ${index + 1} of ${reviews.length}`}
-              className="min-w-0 snap-start bg-zinc-900 border border-zinc-800 rounded-2xl p-5"
+              className="min-w-0 snap-start bg-site-panel border border-site-line rounded-2xl p-5"
             >
               {/* Stars */}
               <div role="img" className="flex gap-0.5 mb-3" aria-label={`${review.rating} out of 5 stars`}>
@@ -68,8 +68,8 @@ export default function ReviewsSection({ reviews }: { reviews: Review[] }) {
                     aria-hidden="true"
                     className={
                       star <= review.rating
-                        ? "text-yellow-500 fill-yellow-500"
-                        : "text-zinc-700"
+                        ? "text-site-accent fill-site-accent"
+                        : "text-site-muted"
                     }
                   />
                 ))}
@@ -92,7 +92,7 @@ export default function ReviewsSection({ reviews }: { reviews: Review[] }) {
                     aria-label={`Read full review from ${review.memberName}`}
                     className="peer sr-only"
                   />
-                  <p className="text-zinc-300 text-base leading-relaxed break-words line-clamp-4 peer-checked:line-clamp-none">
+                  <p className="text-site-text text-base leading-relaxed break-words line-clamp-4 peer-checked:line-clamp-none">
                     &ldquo;{review.reviewText}&rdquo;
                   </p>
                   {/* Two labels instead of one with swapped text: peer-checked:
@@ -101,25 +101,25 @@ export default function ReviewsSection({ reviews }: { reviews: Review[] }) {
                       a label. */}
                   <label
                     htmlFor={`review-${review.id}-expand`}
-                    className="mt-2 inline-flex min-h-11 items-center cursor-pointer text-xs font-bold uppercase tracking-wide text-yellow-500 hover:text-yellow-400 peer-checked:hidden peer-focus-visible:outline-2 peer-focus-visible:outline-yellow-500 peer-focus-visible:outline-offset-4"
+                    className="mt-2 inline-flex min-h-11 items-center cursor-pointer text-xs font-bold uppercase tracking-wide text-site-accent hover:text-site-accent peer-checked:hidden peer-focus-visible:outline-2 peer-focus-visible:outline-site-accent peer-focus-visible:outline-offset-4"
                   >
                     Read more
                   </label>
                   <label
                     htmlFor={`review-${review.id}-expand`}
-                    className="mt-2 hidden min-h-11 items-center cursor-pointer text-xs font-bold uppercase tracking-wide text-yellow-500 hover:text-yellow-400 peer-checked:inline-flex peer-focus-visible:outline-2 peer-focus-visible:outline-yellow-500 peer-focus-visible:outline-offset-4"
+                    className="mt-2 hidden min-h-11 items-center cursor-pointer text-xs font-bold uppercase tracking-wide text-site-accent hover:text-site-accent peer-checked:inline-flex peer-focus-visible:outline-2 peer-focus-visible:outline-site-accent peer-focus-visible:outline-offset-4"
                   >
                     Show less
                   </label>
                 </div>
               ) : (
-                <p className="text-zinc-300 text-base leading-relaxed break-words mb-3">
+                <p className="text-site-text text-base leading-relaxed break-words mb-3">
                   &ldquo;{review.reviewText}&rdquo;
                 </p>
               )}
 
               {/* Author */}
-              <div className="flex items-center gap-3 pt-3 border-t border-zinc-800">
+              <div className="flex items-center gap-3 pt-3 border-t border-site-line">
                 {review.photoUrl ? (
                   <img
                     src={review.photoUrl}
@@ -136,9 +136,9 @@ export default function ReviewsSection({ reviews }: { reviews: Review[] }) {
                   </div>
                 )}
                 <div className="min-w-0">
-                  <p className="font-bold text-white break-words">{review.memberName}</p>
+                  <p className="font-bold text-site-ink break-words">{review.memberName}</p>
                   {review.memberSince && (
-                    <p className="text-xs text-zinc-400">{review.memberSince}</p>
+                    <p className="text-xs text-site-muted">{review.memberSince}</p>
                   )}
                 </div>
               </div>
@@ -152,9 +152,9 @@ export default function ReviewsSection({ reviews }: { reviews: Review[] }) {
             href="https://www.google.com/maps/place/Brother'sGym/@28.6121163,77.0901666,15.04z/data=!4m10!1m2!2m1!1sBrother'sGym!3m6!1s0x390d1ddab4ac903b:0x818acf8cf27362ad!8m2!3d28.6104029!4d77.1077599!15sCgxCcm90aGVycyBHeW1aDiIMYnJvdGhlcnMgZ3ltkgEDZ3lt4AEA!16s%2Fg%2F11m48gv1lh?entry=ttu&g_ep=EgoyMDI2MDcwNy4wIKXMDSoASAFQAw%3D%3D"
             target="_blank"
             rel="noopener noreferrer"
-            className="min-h-11 inline-flex items-center gap-2 border border-zinc-700 hover:border-yellow-500/50 text-zinc-200 font-semibold text-sm px-4 py-3 rounded-lg transition-colors"
+            className="min-h-11 inline-flex items-center gap-2 border border-site-control hover:border-yellow-500/50 text-site-text font-semibold text-sm px-4 py-3 rounded-lg transition-colors"
           >
-            <MapPin size={18} className="text-yellow-500 shrink-0" aria-hidden="true" />
+            <MapPin size={18} className="text-site-accent shrink-0" aria-hidden="true" />
             Reviews on Google Maps
           </a>
         </div>

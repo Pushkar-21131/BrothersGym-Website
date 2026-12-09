@@ -1,29 +1,27 @@
 export type SiteTheme = "system" | "light" | "dark";
 
+export const defaultSiteTheme: SiteTheme = "dark";
 const storageKey = "brothers-gym-theme";
 const changeEvent = "brothers-gym-theme";
 
-// Restore a saved override before the browser paints. CSS handles System mode.
+// Restore the visitor's choice before the browser paints.
 export const siteThemeScript = `try {
   const theme = localStorage.getItem("${storageKey}");
-  if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
+  if (theme === "light" || theme === "dark" || theme === "system") document.documentElement.dataset.theme = theme;
 } catch {}`;
 
-function applyTheme(theme: SiteTheme) {
-  if (theme === "system") delete document.documentElement.dataset.theme;
-  else document.documentElement.dataset.theme = theme;
+function resolveTheme(theme: string | null | undefined): SiteTheme {
+  return theme === "light" || theme === "dark" || theme === "system" ? theme : defaultSiteTheme;
 }
 
 export function getSiteTheme(): SiteTheme {
-  const theme = document.documentElement.dataset.theme;
-  return theme === "light" || theme === "dark" ? theme : "system";
+  return resolveTheme(document.documentElement.dataset.theme);
 }
 
 export function setSiteTheme(theme: SiteTheme) {
-  applyTheme(theme);
+  document.documentElement.dataset.theme = theme;
   try {
-    if (theme === "system") localStorage.removeItem(storageKey);
-    else localStorage.setItem(storageKey, theme);
+    localStorage.setItem(storageKey, theme);
   } catch {
     // The setting still works in this tab when browser storage is unavailable.
   }
@@ -33,8 +31,7 @@ export function setSiteTheme(theme: SiteTheme) {
 export function subscribeToSiteTheme(onChange: () => void) {
   function syncStorage(event: StorageEvent) {
     if (event.key !== storageKey && event.key !== null) return;
-    const theme = event.newValue;
-    applyTheme(theme === "light" || theme === "dark" ? theme : "system");
+    document.documentElement.dataset.theme = resolveTheme(event.newValue);
     onChange();
   }
 

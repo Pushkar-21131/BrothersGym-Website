@@ -3,13 +3,14 @@
 import { useSyncExternalStore } from "react";
 import { SunMoon } from "lucide-react";
 import {
+  defaultSiteTheme,
   getSiteTheme,
   setSiteTheme,
   subscribeToSiteTheme,
   type SiteTheme,
 } from "@/lib/site-theme";
 
-const getServerTheme = (): SiteTheme => "system";
+const getServerTheme = () => defaultSiteTheme;
 
 export function useSiteTheme() {
   return useSyncExternalStore(subscribeToSiteTheme, getSiteTheme, getServerTheme);

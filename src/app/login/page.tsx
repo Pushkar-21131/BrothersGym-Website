@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState, Suspense } from "react";
-import { useSearchParams } from "next/navigation";
+import { unstable_rethrow, useSearchParams } from "next/navigation";
 import { staffLoginAction, completeStaffLogin } from "@/app/actions/auth";
+import { captureError } from "@/lib/report";
 import Link from "next/link";
 import toast from "react-hot-toast";
 import { ShieldCheck, AlertTriangle } from "lucide-react";
@@ -65,23 +66,30 @@ function StaffLoginForm() {
     setError("");
     setLoading(true);
 
-    // Re-checks the password alongside the code, then sets the session.
-    const result = await completeStaffLogin(
-      email.trim().toLowerCase(),
-      password,
-      otp
-    );
-    setLoading(false);
+    try {
+      // Re-checks the password alongside the code, then sets the session.
+      const result = await completeStaffLogin(
+        email.trim().toLowerCase(),
+        password,
+        otp
+      );
+      if (!result?.error) return;
 
-    if (result?.error) {
       setError(result.error);
-      // A block or wrong credentials means starting over with a fresh captcha.
+      // A block means starting over with a fresh captcha.
       if (result.error.toLowerCase().includes("too many")) {
         setStep("password");
         setOtp("");
         setCaptchaToken("");
         setCaptchaKey((k) => k + 1);
       }
+    } catch (error) {
+      // Next.js signals successful sign-in with a redirect exception.
+      unstable_rethrow(error);
+      setError("We couldn't verify your code. Check your connection and try again.");
+      captureError(error, { action: "completeStaffLogin" });
+    } finally {
+      setLoading(false);
     }
   }
 

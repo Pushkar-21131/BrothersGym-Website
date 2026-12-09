@@ -1,5 +1,6 @@
 import JoinPlansClient from "./join-plans-client";
 import { getPublicBranches } from "@/app/actions/payments";
+import "./join.css";
 
 export const dynamic = "force-dynamic";
 
@@ -44,9 +45,5 @@ export default async function JoinPage() {
   const paymentMode =
     process.env.PAYMENT_MODE === "contact" ? "contact" : "razorpay";
 
-  return (
-    <div style={{ backgroundColor: "#0a0a0f", minHeight: "100vh" }}>
-      <JoinPlansClient initialBranches={branches} paymentMode={paymentMode} />
-    </div>
-  );
+  return <JoinPlansClient initialBranches={branches} paymentMode={paymentMode} />;
 }

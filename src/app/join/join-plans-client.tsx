@@ -1,7 +1,10 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import Image from "next/image";
+import Link from "next/link";
 import Script from "next/script";
+import { ArrowRight, ArrowUpRight, Check, ChevronRight, LoaderCircle, MessageCircle, Phone } from "lucide-react";
 import toast from "react-hot-toast";
 import {
   createOnlineJoinOrder,
@@ -10,7 +13,8 @@ import {
   getPublicPlansForBranch,
   createJoinLead,
 } from "@/app/actions/payments";
-import { buildWhatsAppLink } from "@/lib/whatsapp";
+import { buildWhatsAppLink, formatDateIn } from "@/lib/whatsapp";
+import { formatINR, istDateString } from "@/lib/utils";
 import { CHECKOUT_LOGO_DATA_URI } from "@/lib/checkout-logo";
 import TurnstileWidget from "@/app/components/turnstile-widget";
 
@@ -111,12 +115,14 @@ export default function JoinPlansClient({
   const [memberType, setMemberType] = useState<"new" | "renewal">("new");
   const [plans, setPlans] = useState<Plan[]>([]);
   const [plansLoading, setPlansLoading] = useState(false);
+  const [plansError, setPlansError] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<Plan | null>(null);
   const [planFilter, setPlanFilter] = useState<"cardio" | "hardcore">("cardio");
 
   const [searchGymId, setSearchGymId] = useState("");
   const [searchPhone, setSearchPhone] = useState("");
   const [lookupLoading, setLookupLoading] = useState(false);
+  const [lookupError, setLookupError] = useState("");
   const [verified, setVerified] = useState<VerifiedMember | null>(null);
 
   const [loading, setLoading] = useState(false);
@@ -144,59 +150,35 @@ export default function JoinPlansClient({
   // Set when the gateway captured the payment — this is what step 5 renders.
   const [paidInfo, setPaidInfo] = useState<PaidInfo | null>(null);
 
-  // Guard against a stale response overwriting plans after the user switches
-  // branch (or navigates away) mid-fetch. The initial reset is an intentional
-  // sync of external (server) plan data to the selected branch.
   const requestIdRef = useRef(0);
+  const previousStep = useRef(step);
+  const stepHeading = useRef<HTMLHeadingElement>(null);
+  const verificationHeading = useRef<HTMLHeadingElement>(null);
 
-  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
-    if (!selectedBranch) return;
+    if (previousStep.current !== step) {
+      previousStep.current = step;
+      stepHeading.current?.focus({ preventScroll: true });
+      window.scrollTo({ top: 0 });
+    } else if (step === 2 && verified) {
+      verificationHeading.current?.focus();
+    }
+  }, [step, verified]);
+
+  async function loadPlans(branchId: number) {
     const requestId = ++requestIdRef.current;
     setPlans([]);
     setPlansLoading(true);
-    getPublicPlansForBranch(selectedBranch.id)
-      .then((p) => {
-        if (requestIdRef.current !== requestId) return;
-        setPlans(p);
-      })
-      .catch(() => {
-        if (requestIdRef.current !== requestId) return;
-        setPlans([]);
-        toast.error("Failed to load plans. Please try again.");
-      })
-      .finally(() => {
-        if (requestIdRef.current === requestId) setPlansLoading(false);
-      });
-  }, [selectedBranch]);
-  /* eslint-enable react-hooks/set-state-in-effect */
-
-  // Filter plans by cardio/hardcore
-  const filteredPlans = plans.filter((p) =>
-    planFilter === "cardio" ? p.includesCardio : !p.includesCardio
-  );
-
-  function goToStep(next: 1 | 2 | 3 | 4 | 5) {
-    setStep(next);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    setPlansError(false);
+    try {
+      const branchPlans = await getPublicPlansForBranch(branchId);
+      if (requestIdRef.current === requestId) setPlans(branchPlans);
+    } catch {
+      if (requestIdRef.current === requestId) setPlansError(true);
+    } finally {
+      if (requestIdRef.current === requestId) setPlansLoading(false);
+    }
   }
-
-  // The 350ms delay before advancing a step lets the selected card finish its
-  // press animation. Held in a ref and cleared on unmount so it can't fire
-  // setState after the user has left the page, and so double-tapping two cards
-  // in quick succession doesn't queue two competing step changes.
-  const stepTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  function goToStepAfterAnimation(next: 1 | 2 | 3 | 4 | 5) {
-    if (stepTimer.current) clearTimeout(stepTimer.current);
-    stepTimer.current = setTimeout(() => goToStep(next), 350);
-  }
-
-  useEffect(() => {
-    return () => {
-      if (stepTimer.current) clearTimeout(stepTimer.current);
-    };
-  }, []);
 
   function selectBranch(b: Branch) {
     setSelectedBranch(b);
@@ -205,29 +187,34 @@ export default function JoinPlansClient({
     setVerified(null);
     setSearchGymId("");
     setSearchPhone("");
+    setLookupError("");
     setPlanFilter("cardio");
-    goToStepAfterAnimation(2);
+    void loadPlans(b.id);
+    setStep(2);
   }
 
   function selectPlan(plan: Plan) {
-    // 🔒 SECURITY: Force verification for renewal users
     if (memberType === "renewal" && !verified) {
-      toast.error("Please verify your identity first (see the box above).");
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      document.getElementById("renew-gym-id")?.focus();
       return;
     }
 
     setSelectedPlan(plan);
-    goToStepAfterAnimation(3);
+    setStep(3);
   }
 
   function backToBranch() {
+    requestIdRef.current++;
     setSelectedBranch(null);
     setSelectedPlan(null);
     setPlans([]);
     setVerified(null);
+    setLookupLoading(false);
+    setLookupError("");
+    setConsentChecked(false);
+    setCaptchaToken("");
+    setFormError("");
     setStep(1);
-    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   // Full reset back to the start — used by "start again" on the contact and
@@ -243,9 +230,9 @@ export default function JoinPlansClient({
     setLeadInfo(null);
     setPaidInfo(null);
     setConsentChecked(false);
+    setCaptchaToken("");
     setFormError("");
     setStep(1);
-    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function switchToRenewal() {
@@ -259,30 +246,40 @@ export default function JoinPlansClient({
     setVerified(null);
     setSearchGymId("");
     setSearchPhone("");
+    setLookupError("");
   }
 
-  async function handleLookup() {
+  async function handleLookup(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     if (!selectedBranch) return;
-    if (!searchGymId.trim()) return toast.error("Enter your Gym ID");
-    if (!searchPhone.trim() || searchPhone.trim().length < 10)
-      return toast.error("Enter your registered 10-digit phone number");
-
-    setLookupLoading(true);
-    const result = await lookupMemberSecure(
-      searchGymId,
-      searchPhone,
-      selectedBranch.id
-    );
-    setLookupLoading(false);
-
-    if (result.error) {
-      toast.error(result.error);
-      setVerified(null);
+    if (!searchGymId.trim()) {
+      setLookupError("Enter your Gym ID.");
+      return;
+    }
+    if (searchPhone.trim().length < 10) {
+      setLookupError("Enter your registered 10-digit phone number.");
       return;
     }
 
-    setVerified(result.member as VerifiedMember);
-    toast.success(`✓ Verified: ${result.member!.name}`);
+    const requestId = requestIdRef.current;
+    setLookupError("");
+    setLookupLoading(true);
+    try {
+      const result = await lookupMemberSecure(searchGymId, searchPhone, selectedBranch.id);
+      if (requestIdRef.current !== requestId) return;
+      if (result.error) {
+        setLookupError(result.error);
+        setVerified(null);
+      } else {
+        setVerified(result.member as VerifiedMember);
+      }
+    } catch {
+      if (requestIdRef.current === requestId) {
+        setLookupError("Couldn’t verify your membership. Try again.");
+      }
+    } finally {
+      if (requestIdRef.current === requestId) setLookupLoading(false);
+    }
   }
 
   async function copyText(text: string, label: string) {
@@ -335,7 +332,7 @@ export default function JoinPlansClient({
    */
   function showContactScreen(info: LeadInfo) {
     setLeadInfo(info);
-    goToStep(4);
+    setStep(4);
   }
 
   /**
@@ -409,7 +406,7 @@ export default function JoinPlansClient({
     }
 
     if (!captchaToken) {
-      setFormError("Please complete the security check below.");
+      setFormError("Complete the security check to continue.");
       return;
     }
 
@@ -566,7 +563,7 @@ export default function JoinPlansClient({
             emailedTo: result.emailedTo ?? null,
           });
           toast.success(`Payment successful! Gym ID #${result.gymId}`);
-          goToStep(5);
+          setStep(5);
         },
       });
 
@@ -581,561 +578,340 @@ export default function JoinPlansClient({
   }
 
   const renewalBlocked = memberType === "renewal" && !verified;
+  const hasCardio = plans.some((plan) => plan.includesCardio);
+  const hasHardcore = plans.some((plan) => !plan.includesCardio);
+  const activeTier = hasCardio && hasHardcore ? planFilter : hasCardio ? "cardio" : "hardcore";
+  const filteredPlans = plans.filter((plan) => plan.includesCardio === (activeTier === "cardio"));
 
   return (
-    <>
-      {/* Razorpay's checkout script. Skipped entirely under PAYMENT_MODE=contact,
-          which is the only mode that ships no third-party JS — and the only one
-          where next.config.ts leaves Razorpay's hosts out of the CSP, so loading
-          it there would be blocked anyway. */}
+    <div className="join-page">
       {paymentMode !== "contact" && (
         <Script src="https://checkout.razorpay.com/v1/checkout.js" />
       )}
 
-      <div className="bg-effects">
-        <div className="bg-orb bg-orb-1"></div>
-        <div className="bg-orb bg-orb-2"></div>
-        <div className="bg-orb bg-orb-3"></div>
-      </div>
-      <div className="bg-grid"></div>
-
-      <div className="join-container">
-        {/* HEADER */}
-        <div className="join-header">
-          <div className="header-badge">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M6.5 6.5h11v11h-11z" />
-              <path d="M3 12h3m12 0h3M12 3v3m0 12v3" />
-            </svg>
-            Brothers Gym — Online Enrollment
-          </div>
-          <h1>
-            Join <span className="highlight">Brothers Gym</span> Online
-          </h1>
-          <p>
-            {paymentMode === "contact"
-              ? "Pick your preferred branch and plan, fill in your details, and the gym will call you to take the payment."
-              : "Pick your preferred branch and plan. Pay securely via UPI, Cards or Netbanking."}
-          </p>
-          {/* Advertising payment methods the site cannot actually take is how you
-              get an argument at the counter, so the whole row goes when the
-              gateway is off — including the UPI badge, which used to stay up and
-              promise a UPI flow that no longer exists. */}
-          {paymentMode !== "contact" && (
-            <div className="payment-icons">
-              <div className="payment-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <rect x="1" y="4" width="22" height="16" rx="2" />
-                  <line x1="1" y1="10" x2="23" y2="10" />
-                </svg>
-                UPI
-              </div>
-              <div className="payment-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <rect x="1" y="4" width="22" height="16" rx="2" />
-                  <line x1="1" y1="10" x2="23" y2="10" />
-                </svg>
-                Cards
-              </div>
-              <div className="payment-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M3 21h18M3 10h18M5 6l7-3 7 3M4 10v11M20 10v11M8 14v3M12 14v3M16 14v3" />
-                </svg>
-                Netbanking
-              </div>
-            </div>
-          )}
+      <a className="join-skip-link" href="#join-main">Skip to membership form</a>
+      <header className="join-site-header">
+        <div className="join-shell join-site-header-inner">
+          <Link href="/" className="join-brand">
+            <Image src="/images/favicon-48.png" alt="" width={40} height={40} unoptimized />
+            <span translate="no">Brothers Gym</span>
+          </Link>
+          <Link href="/join/status" className="join-header-link">
+            Check join status <ArrowUpRight size={15} aria-hidden="true" />
+          </Link>
         </div>
+      </header>
 
-        {/* PROGRESS BAR — only for the funnel (steps 1–3) */}
+      <main id="join-main" className="join-shell join-main" tabIndex={-1}>
         {step <= 3 && (
-          <div className="progress-bar">
-            <div className="progress-step">
-              <div className={`step-circle ${step === 1 ? "active" : step > 1 ? "completed" : ""}`}>
-                {step > 1 ? (
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
-                    <polyline points="20 6 9 17 4 12" />
-                  </svg>
-                ) : "1"}
-              </div>
-              <span className={`step-label ${step === 1 ? "active" : step > 1 ? "completed" : ""}`}>Branch</span>
-            </div>
-            <div className={`step-connector ${step > 1 ? "filled" : ""}`}>
-              <div className="fill"></div>
-            </div>
-            <div className="progress-step">
-              <div className={`step-circle ${step === 2 ? "active" : step > 2 ? "completed" : ""}`}>
-                {step > 2 ? (
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
-                    <polyline points="20 6 9 17 4 12" />
-                  </svg>
-                ) : "2"}
-              </div>
-              <span className={`step-label ${step === 2 ? "active" : step > 2 ? "completed" : ""}`}>Plan</span>
-            </div>
-            <div className={`step-connector ${step > 2 ? "filled" : ""}`}>
-              <div className="fill"></div>
-            </div>
-            <div className="progress-step">
-              <div className={`step-circle ${step === 3 ? "active" : ""}`}>3</div>
-              <span className={`step-label ${step === 3 ? "active" : ""}`}>Details</span>
-            </div>
-          </div>
-        )}
-
-        {/* STEP 1: BRANCH */}
-        {step === 1 && (
-          <div>
-            <div className="section-title">
-              <span className="step-num">1</span>
-              Choose Your Branch
-            </div>
-            <p className="section-subtitle">Both branches offer premium equipment and expert trainers.</p>
-
-            {initialBranches.length === 0 ? (
-              <div className="text-center text-zinc-500 py-12">
-                No branches available. Please contact us directly.
-              </div>
-            ) : (
-              <div className="branch-grid">
-                {initialBranches.map((b) => (
-                  <button
-                    key={b.id}
-                    type="button"
-                    onClick={() => selectBranch(b)}
-                    className={`branch-card ${selectedBranch?.id === b.id ? "selected" : ""}`}
-                  >
-                    <div className="selected-check">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
-                        <polyline points="20 6 9 17 4 12" />
-                      </svg>
-                    </div>
-                    <div className="branch-header">
-                      <div className="branch-icon">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                          <path d="M3 21h18M9 8h1M9 12h1M9 16h1M14 8h1M14 12h1M14 16h1M5 21V5a2 2 0 012-2h10a2 2 0 012 2v16" />
-                        </svg>
-                      </div>
-                      <div>
-                        <div className="branch-name">{b.name}</div>
-                        <div className="branch-code">{b.code}</div>
-                      </div>
-                    </div>
-                    <div className="branch-detail">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z" />
-                        <circle cx="12" cy="10" r="3" />
-                      </svg>
-                      <span>{b.address}</span>
-                    </div>
-                    {b.phone && (
-                      <div className="branch-detail">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                          <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z" />
-                        </svg>
-                        <span>{b.phone}</span>
-                      </div>
-                    )}
-                    <div className="branch-select-btn">
-                      Choose this branch
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <line x1="5" y1="12" x2="19" y2="12" />
-                        <polyline points="12 5 19 12 12 19" />
-                      </svg>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* STEP 2: PLAN */}
-        {step === 2 && selectedBranch && (
-          <div>
-            <div className="selected-branch-banner">
-              <div className="selected-branch-info">
-                <div className="branch-icon">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M3 21h18M9 8h1M9 12h1M9 16h1M14 8h1M14 12h1M14 16h1M5 21V5a2 2 0 012-2h10a2 2 0 012 2v16" />
-                  </svg>
-                </div>
-                <div>
-                  <div className="selected-branch-label">Joining at</div>
-                  <div className="selected-branch-name">
-                    {selectedBranch.name} <span>({selectedBranch.code})</span>
-                  </div>
-                </div>
-              </div>
-              <button type="button" className="change-branch-btn" onClick={backToBranch}>
-                Change<span className="btn-more"> branch</span>
-              </button>
-            </div>
-
-            {/* Toggle */}
-            <div className="toggle-container">
-              <div className={`toggle-slider ${memberType === "renewal" ? "right" : ""}`}></div>
-              <button
-                type="button"
-                className={`toggle-btn ${memberType === "new" ? "active" : ""}`}
-                onClick={switchToNew}
+          <ol className="join-progress" aria-label="Membership progress">
+            {["Branch", "Plan", "Details"].map((label, index) => (
+              <li
+                key={label}
+                aria-current={step === index + 1 ? "step" : undefined}
+                className={step > index + 1 ? "complete" : undefined}
               >
-                I&apos;m New Here
-              </button>
-              <button
-                type="button"
-                className={`toggle-btn ${memberType === "renewal" ? "active" : ""}`}
-                onClick={switchToRenewal}
-              >
-                <span className="btn-more">Existing Member </span>Renewal
-              </button>
-            </div>
-
-            {/* Verify Card — Mandatory for Renewal */}
-            {memberType === "renewal" && (
-              <div className="verify-card">
-                <div className="verify-header">
-                  <div className="verify-icon">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                      <polyline points="9 12 11 14 15 10" />
-                    </svg>
-                  </div>
-                  <div className="verify-title">Verify Your Identity</div>
-                </div>
-                <p className="verify-subtitle">
-                  Enter your Gym ID (from {selectedBranch.name}) and registered phone number.
-                  {!verified && (
-                    <>
-                      <br />
-                      <span className="verify-required">
-                        ⚠ Verification is required to select a renewal plan.
-                      </span>
-                    </>
-                  )}
-                </p>
-                <div className="verify-fields">
-                  <div className="form-group">
-                    <label className="form-label" htmlFor="renew-gym-id">
-                      Gym ID <span className="required">*</span>
-                    </label>
-                    <input
-                      id="renew-gym-id"
-                      name="gymId"
-                      type="text"
-                      autoComplete="off"
-                      className="form-input"
-                      placeholder="e.g. 2024001"
-                      value={searchGymId}
-                      onChange={(e) => setSearchGymId(e.target.value)}
-                      disabled={!!verified}
-                    />
-                  </div>
-                  <div className="form-group">
-                    <label className="form-label" htmlFor="renew-phone">
-                      Registered Phone <span className="required">*</span>
-                    </label>
-                    <input
-                      id="renew-phone"
-                      name="phone"
-                      type="tel"
-                      autoComplete="tel"
-                      className="form-input"
-                      placeholder="e.g. 9876543210"
-                      value={searchPhone}
-                      onChange={(e) => setSearchPhone(e.target.value)}
-                      maxLength={10}
-                      disabled={!!verified}
-                    />
-                  </div>
-                </div>
-                {!verified ? (
-                  <button
-                    type="button"
-                    className="verify-btn"
-                    onClick={handleLookup}
-                    disabled={lookupLoading}
-                  >
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <circle cx="11" cy="11" r="8" />
-                      <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                    </svg>
-                    {lookupLoading ? "Verifying..." : "Verify & Lookup"}
-                  </button>
+                {step > index + 1 ? (
+                  <Check size={15} aria-hidden="true" />
                 ) : (
-                  <div className="verified-info">
-                    <div className="verified-header">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" width="20" height="20">
-                        <polyline points="20 6 9 17 4 12" />
-                      </svg>
-                      <strong>Identity Verified</strong>
-                    </div>
-                    <p>Name: <strong>{verified.name}</strong></p>
-                    <p>Gym ID: #{verified.gymId}</p>
-                    <p>Phone: {verified.contactNumber}</p>
-                    <p>
-                      Current Expiry:{" "}
-                      <span className={new Date(verified.currentExpiry) < new Date() ? "expired" : ""}>
-                        {verified.currentExpiry}
-                        {new Date(verified.currentExpiry) < new Date() && " (EXPIRED)"}
-                      </span>
-                    </p>
+                  <span>{index + 1}</span>
+                )}
+                {label}
+              </li>
+            ))}
+          </ol>
+        )}
+
+        {step === 1 && (
+          <section className="join-branch-stage">
+            <div className="join-intro">
+              <h1 ref={stepHeading} tabIndex={-1}>Join <span translate="no">Brothers Gym</span></h1>
+              <div className="join-training-photo" aria-hidden="true" />
+            </div>
+
+            <div>
+              <h2>Choose a branch</h2>
+              <p className="join-description">
+                Pick the gym you’ll train at. For renewals, choose your current branch.
+              </p>
+
+              {initialBranches.length > 0 ? (
+                <ul className="join-branch-list">
+                  {initialBranches.map((branch) => (
+                    <li className="join-branch-row" key={branch.id}>
+                      <div className="join-branch-detail">
+                        <h3>{branch.name}</h3>
+                        <p>{branch.address}</p>
+                        {branch.phone && (
+                          <a className="join-phone-link" href={`tel:${branch.phone}`}>
+                            <Phone size={14} aria-hidden="true" /> {branch.phone}
+                          </a>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        className="join-branch-action"
+                        onClick={() => selectBranch(branch)}
+                        aria-label={`View plans for ${branch.name}`}
+                      >
+                        <span>View plans</span>
+                        <ArrowRight size={19} aria-hidden="true" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="join-empty">
+                  Branches are unavailable. <Link href="/contact">Contact the gym</Link> to join.
+                </p>
+              )}
+            </div>
+          </section>
+        )}
+
+        {step === 2 && selectedBranch && (
+          <section className="join-plan-stage">
+            <header className="join-stage-header">
+              <div>
+                <h1 ref={stepHeading} tabIndex={-1}>Choose a plan</h1>
+                <p className="join-description">{selectedBranch.name}</p>
+              </div>
+              <button type="button" className="join-secondary" onClick={backToBranch}>
+                Change branch
+              </button>
+            </header>
+
+            <div className="join-membership-type" role="group" aria-label="Membership type">
+              <button
+                type="button"
+                onClick={switchToNew}
+                aria-pressed={memberType === "new"}
+                disabled={lookupLoading}
+              >
+                New membership
+              </button>
+              <button
+                type="button"
+                onClick={switchToRenewal}
+                aria-pressed={memberType === "renewal"}
+                disabled={lookupLoading}
+              >
+                Renew membership
+              </button>
+            </div>
+
+            {memberType === "renewal" && (
+              <section className="join-verification" aria-labelledby="join-renew-title">
+                <h2 id="join-renew-title" ref={verificationHeading} tabIndex={-1}>
+                  {verified ? "Membership verified" : "Find your membership"}
+                </h2>
+                {verified ? (
+                  <>
+                    <dl className="join-summary-lines">
+                      <div><dt>Name</dt><dd>{verified.name}</dd></div>
+                      <div><dt>Gym ID</dt><dd>#{verified.gymId}</dd></div>
+                      <div><dt>Registered phone</dt><dd>{verified.contactNumber}</dd></div>
+                      <div>
+                        <dt>Expiry date</dt>
+                        <dd>
+                          <time dateTime={verified.currentExpiry}>{formatDateIn(verified.currentExpiry)}</time>
+                          {verified.currentExpiry < istDateString() && " (expired)"}
+                        </dd>
+                      </div>
+                    </dl>
                     <button
                       type="button"
+                      className="join-text-button"
                       onClick={() => {
                         setVerified(null);
                         setSearchGymId("");
                         setSearchPhone("");
                       }}
-                      className="reverify-btn"
                     >
-                      Verify different account
+                      Use a different Gym ID
                     </button>
-                  </div>
+                  </>
+                ) : (
+                  <form onSubmit={handleLookup}>
+                    <p className="join-description">
+                      Use the Gym ID and phone number registered at {selectedBranch.name}.
+                    </p>
+                    <div className="join-fields">
+                      <div className="join-field">
+                        <label htmlFor="renew-gym-id">Gym ID</label>
+                        <input
+                          id="renew-gym-id"
+                          name="gymId"
+                          type="text"
+                          autoComplete="off"
+                          spellCheck={false}
+                          value={searchGymId}
+                          onChange={(event) => setSearchGymId(event.target.value)}
+                          required
+                        />
+                      </div>
+                      <div className="join-field">
+                        <label htmlFor="renew-phone">Registered phone</label>
+                        <input
+                          id="renew-phone"
+                          name="phone"
+                          type="tel"
+                          autoComplete="tel"
+                          value={searchPhone}
+                          onChange={(event) => setSearchPhone(event.target.value)}
+                          maxLength={10}
+                          required
+                        />
+                      </div>
+                    </div>
+                    {lookupError && <p className="join-error" role="alert">{lookupError}</p>}
+                    <button type="submit" className="join-primary" disabled={lookupLoading}>
+                      {lookupLoading && <LoaderCircle className="join-spinner" size={17} aria-hidden="true" />}
+                      {lookupLoading ? "Checking membership…" : "Verify membership"}
+                    </button>
+                  </form>
                 )}
-              </div>
+              </section>
             )}
 
-            {/* Plans */}
-            <div className={`plans-section ${renewalBlocked ? "blocked" : ""}`}>
-              <div className="section-title">
-                <span className="step-num">2</span>
-                Select a Plan
-              </div>
-              <p className="section-subtitle">
-                {renewalBlocked
-                  ? "Complete verification above to unlock plans."
-                  : "Choose your training style, then pick a duration."}
-              </p>
-
-              {/* Cardio / Hardcore Filter Tabs */}
-              {!plansLoading && plans.length > 0 && (
-                <div className="plan-filter-tabs">
-                  <button
-                    type="button"
-                    className={`plan-filter-tab ${planFilter === "cardio" ? "active" : ""}`}
-                    onClick={() => {
-                      setPlanFilter("cardio");
-                      setSelectedPlan(null);
-                    }}
-                    disabled={renewalBlocked}
-                  >
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="18" height="18">
-                      <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
-                    </svg>
-                    <span>Cardio</span>
-                    <span className="tab-count">
-                      {plans.filter((p) => p.includesCardio).length}
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    className={`plan-filter-tab ${planFilter === "hardcore" ? "active" : ""}`}
-                    onClick={() => {
-                      setPlanFilter("hardcore");
-                      setSelectedPlan(null);
-                    }}
-                    disabled={renewalBlocked}
-                  >
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="18" height="18">
-                      <path d="M6.5 6.5h11v11h-11z" />
-                      <path d="M3 12h3m12 0h3M12 3v3m0 12v3" />
-                    </svg>
-                    <span>Hardcore</span>
-                    <span className="tab-count">
-                      {plans.filter((p) => !p.includesCardio).length}
-                    </span>
-                  </button>
-                </div>
-              )}
-
+            <section className="join-plans" aria-label="Available plans">
               {plansLoading ? (
-                <div className="text-center text-zinc-500 py-12">Loading plans...</div>
+                <p className="join-empty" role="status">Loading plans…</p>
+              ) : plansError ? (
+                <div className="join-empty">
+                  <p role="alert">Plans couldn’t load.</p>
+                  <button
+                    type="button"
+                    className="join-secondary"
+                    onClick={() => void loadPlans(selectedBranch.id)}
+                    disabled={lookupLoading}
+                  >
+                    Try again
+                  </button>
+                </div>
               ) : plans.length === 0 ? (
-                <div className="text-center text-zinc-500 py-12">
-                  No plans available. Please contact us.
-                </div>
-              ) : filteredPlans.length === 0 ? (
-                <div className="text-center text-zinc-500 py-12">
-                  No {planFilter === "cardio" ? "cardio" : "hardcore"} plans available for this branch.
-                </div>
+                <p className="join-empty">
+                  For plans at {selectedBranch.name}, <Link href="/contact">contact the gym</Link>.
+                </p>
               ) : (
-                <div className="plans-grid">
-                  {filteredPlans.map((p: Plan, idx: number) => {
-                    let badge: string | null = null;
-                    if (p.durationDays >= 89 && p.durationDays <= 91) badge = "Popular";
-                    if (p.durationDays >= 360) badge = "Best Value";
-                    const isSelected = selectedPlan?.id === p.id;
-
-                    return (
+                <>
+                  {hasCardio && hasHardcore && (
+                    <div className="join-plan-tiers" role="group" aria-label="Training access">
                       <button
-                        key={p.id}
                         type="button"
-                        className={`plan-card ${isSelected ? "selected" : ""}`}
-                        onClick={() => selectPlan(p)}
-                        style={{ animationDelay: `${idx * 0.05}s` }}
-                        disabled={renewalBlocked}
+                        aria-pressed={activeTier === "cardio"}
+                        onClick={() => setPlanFilter("cardio")}
                       >
-                        <div className="plan-main">
-                          <div className="plan-name">{p.name}</div>
-                          <div className="plan-price">
-                            <span className="currency">₹</span>
-                            <span className="amount">{p.price.toLocaleString("en-IN")}</span>
-                            <span className="period">/ {p.durationDays} days</span>
-                          </div>
-                          <div className="plan-desc">
-                            {p.description ||
-                              (p.includesCardio ? "Includes cardio & treadmill" : "Weights & strength only")}
-                          </div>
-                        </div>
-                        {/* The tag sits beside the radio now, so it no longer has to
-                            hide when the row is selected to stay out of its way. */}
-                        <div className="plan-aside">
-                          {badge && <div className="plan-badge">{badge}</div>}
-                          <div className="plan-check">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
-                              <polyline points="20 6 9 17 4 12" />
-                            </svg>
-                          </div>
-                        </div>
+                        Cardio
                       </button>
-                    );
-                  })}
-                </div>
+                      <button
+                        type="button"
+                        aria-pressed={activeTier === "hardcore"}
+                        onClick={() => setPlanFilter("hardcore")}
+                      >
+                        Hardcore
+                      </button>
+                    </div>
+                  )}
+                  <p className="join-tier-description">
+                    {activeTier === "cardio" ? "Weights and cardio, including the treadmill" : "Weights and strength training"}
+                    {renewalBlocked && <span> · Verify your membership to choose a plan.</span>}
+                  </p>
+                  <ul className="join-plan-list">
+                    {filteredPlans.map((plan) => (
+                      <li key={plan.id}>
+                        <button
+                          type="button"
+                          className="join-plan-row"
+                          onClick={() => selectPlan(plan)}
+                          disabled={renewalBlocked}
+                        >
+                          <span className="join-plan-name">
+                            <strong>{plan.name}</strong>
+                            {plan.description && <span>{plan.description}</span>}
+                          </span>
+                          <span className="join-plan-price">
+                            <strong>{formatINR(plan.price)}</strong>
+                            <span>{plan.durationDays} days</span>
+                          </span>
+                          <ChevronRight size={19} aria-hidden="true" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </>
               )}
-            </div>
-          </div>
+            </section>
+          </section>
         )}
 
-        {/* STEP 3: DETAILS */}
         {step === 3 && selectedBranch && selectedPlan && (
-          <div>
-            <div className="selected-branch-banner">
-              <div className="selected-branch-info">
-                <div className="branch-icon">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M3 21h18M9 8h1M9 12h1M9 16h1M14 8h1M14 12h1M14 16h1M5 21V5a2 2 0 012-2h10a2 2 0 012 2v16" />
-                  </svg>
-                </div>
-                <div>
-                  <div className="selected-branch-label">Joining at</div>
-                  <div className="selected-branch-name">
-                    {selectedBranch.name} <span>({selectedBranch.code})</span>
-                  </div>
-                </div>
+          <section>
+            <header className="join-stage-header">
+              <div>
+                <h1 ref={stepHeading} tabIndex={-1}>Your details</h1>
+                <p className="join-description">{memberType === "renewal" ? "Membership renewal" : "New membership"}</p>
               </div>
-              <button type="button" className="change-branch-btn" onClick={backToBranch}>
-                Change
+              <button type="button" className="join-secondary" onClick={backToBranch} disabled={loading}>
+                Change branch
               </button>
-            </div>
+            </header>
 
-            <div className="order-summary">
-              <div className="order-title">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z" />
-                  <line x1="3" y1="6" x2="21" y2="6" />
-                  <path d="M16 10a4 4 0 01-8 0" />
-                </svg>
-                Order Summary
-              </div>
-              <div className="order-row">
-                <span className="label">Branch</span>
-                <span className="value">{selectedBranch.name} ({selectedBranch.code})</span>
-              </div>
-              <div className="order-row">
-                <span className="label">Member Type</span>
-                <span className="value">{memberType === "new" ? "New Member" : "Renewal"}</span>
-              </div>
-              <div className="order-row">
-                <span className="label">Plan</span>
-                <span className="value">{selectedPlan.name}</span>
-              </div>
-              <div className="order-row">
-                <span className="label">Duration</span>
-                <span className="value">{selectedPlan.durationDays} days</span>
-              </div>
-              <div className="order-row total">
-                <span className="label">Total Amount</span>
-                <span className="value">₹{selectedPlan.price.toLocaleString("en-IN")}</span>
-              </div>
-            </div>
+            <div className="join-checkout">
+              <aside className="join-summary" aria-labelledby="join-summary-title">
+                <h2 id="join-summary-title">Membership summary</h2>
+                <dl className="join-summary-lines">
+                  <div><dt>Branch</dt><dd>{selectedBranch.name}</dd></div>
+                  <div><dt>Plan</dt><dd>{selectedPlan.name}</dd></div>
+                  <div><dt>Duration</dt><dd>{selectedPlan.durationDays} days</dd></div>
+                  <div className="join-summary-total">
+                    <dt>{paymentMode === "contact" ? "Pay at the gym" : "Total"}</dt>
+                    <dd>{formatINR(selectedPlan.price)}</dd>
+                  </div>
+                </dl>
+              </aside>
 
-            <form onSubmit={handleContinue}>
-              <div className="form-card">
-                <div className="form-title">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" />
-                    <circle cx="12" cy="7" r="4" />
-                  </svg>
-                  Your Details
-                </div>
-                <div className="form-grid">
-                  <div className="form-group">
-                    <label className="form-label">
-                      Full Name <span className="required">*</span>
-                    </label>
+              <form className="join-details-form" onSubmit={handleContinue}>
+                <div className="join-fields">
+                  <div className="join-field">
+                    <label htmlFor="join-name">Full name</label>
                     <input
+                      id="join-name"
                       type="text"
                       name="name"
-                      className="form-input"
-                      placeholder="Enter your full name"
-                      defaultValue={verified?.name || ""}
+                      autoComplete="name"
+                      defaultValue={memberType === "renewal" ? verified?.name : ""}
                       readOnly={memberType === "renewal" && !!verified}
                       required
                     />
                   </div>
-                  <div className="form-group">
-                    <label className="form-label">
-                      Contact Number <span className="required">*</span>
-                    </label>
+                  <div className="join-field">
+                    <label htmlFor="join-phone">Mobile number</label>
                     <input
+                      id="join-phone"
                       type="tel"
                       name="contactNumber"
-                      className="form-input"
-                      placeholder="10-digit mobile number"
+                      autoComplete="tel"
                       defaultValue={memberType === "renewal" ? searchPhone : ""}
                       required
                     />
                   </div>
-                  <div className="form-group">
-                    <label className="form-label">
-                      Emergency Contact <span className="required">*</span>
-                    </label>
-                    <input
-                      type="tel"
-                      name="emergencyContact"
-                      className="form-input"
-                      placeholder="Emergency contact number"
-                      required
-                    />
+                  <div className="join-field">
+                    <label htmlFor="join-emergency">Emergency contact number</label>
+                    <input id="join-emergency" type="tel" name="emergencyContact" autoComplete="off" required />
                   </div>
-                  <div className="form-group">
-                    <label className="form-label">
-                      Email <span className="optional">(optional)</span>
-                    </label>
-                    <input type="email" name="email" className="form-input" placeholder="your@email.com" />
+                  <div className="join-field">
+                    <label htmlFor="join-email">Email <span>(optional)</span></label>
+                    <input id="join-email" type="email" name="email" autoComplete="email" spellCheck={false} />
                   </div>
-                  <div className="form-group">
-                    <label className="form-label">
-                      Parent / Father Name <span className="required">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      name="parentName"
-                      className="form-input"
-                      placeholder="Guardian name"
-                      required
-                    />
+                  <div className="join-field">
+                    <label htmlFor="join-parent">Parent or guardian name</label>
+                    <input id="join-parent" type="text" name="parentName" autoComplete="off" required />
                   </div>
-                  {/* Not on a renewal: the renewal path deliberately does not
-                      touch a member's gender, so asking for it would collect an
-                      answer that goes nowhere. */}
                   {memberType !== "renewal" && (
-                    <div className="form-group">
-                      <label className="form-label">
-                        Gender <span className="optional">(optional)</span>
-                      </label>
-                      <select name="gender" className="form-input" defaultValue="">
+                    <div className="join-field">
+                      <label htmlFor="join-gender">Gender <span>(optional)</span></label>
+                      <select id="join-gender" name="gender" defaultValue="" autoComplete="off">
                         <option value="">Prefer not to say</option>
                         <option value="male">Male</option>
                         <option value="female">Female</option>
@@ -1143,490 +919,190 @@ export default function JoinPlansClient({
                       </select>
                     </div>
                   )}
-                  <div className="form-group">
-                    <label className="form-label">
-                      Date of Birth <span className="optional">(optional)</span>
-                    </label>
-                    <input type="date" name="dob" className="form-input" />
+                  <div className="join-field">
+                    <label htmlFor="join-dob">Date of birth <span>(optional)</span></label>
+                    <input id="join-dob" type="date" name="dob" autoComplete="bday" />
                   </div>
-                  <div className="form-group full-width">
-                    <label className="form-label">
-                      Address <span className="required">*</span>
-                    </label>
+                  <div className="join-field join-field-wide">
+                    <label htmlFor="join-address">Address</label>
+                    <input id="join-address" type="text" name="address" autoComplete="street-address" required />
+                  </div>
+                </div>
+
+                <div className="join-consent">
+                  <label htmlFor="join-consent">
                     <input
-                      type="text"
-                      name="address"
-                      className="form-input"
-                      placeholder="Your complete address"
+                      id="join-consent"
+                      name="consent"
+                      type="checkbox"
+                      checked={consentChecked}
+                      onChange={(event) => setConsentChecked(event.target.checked)}
+                      aria-describedby="join-consent-description"
                       required
                     />
-                  </div>
+                    <span>Data and health consent</span>
+                  </label>
+                  <p id="join-consent-description">
+                    I agree that Brothers Gym may collect and store my personal information
+                    (name, phone, address, emergency contact) and any health-related information
+                    for membership management and safety purposes. I have read and accept the{" "}
+                    <Link href="/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</Link> and{" "}
+                    <Link href="/terms" target="_blank" rel="noopener noreferrer">Terms &amp; Conditions</Link>. I understand that
+                    fees are <strong>non-refundable</strong> once paid.
+                  </p>
                 </div>
-              </div>
 
-              {/* Consent Checkbox */}
-              <div className="consent-box">
-                <label>
-                  <input
-                    id="join-consent"
-                    name="consent"
-                    type="checkbox"
-                    checked={consentChecked}
-                    onChange={(e) => setConsentChecked(e.target.checked)}
-                    required
+                <div className="join-security" key={captchaKey}>
+                  <TurnstileWidget
+                    onVerify={(token) => {
+                      setCaptchaToken(token);
+                      if (token) setFormError("");
+                    }}
+                    action="join"
+                    theme="dark"
                   />
-                  <div>
-                    <p className="consent-title">Data & Health Consent (Required)</p>
-                    <p className="consent-text">
-                      I agree that Brothers Gym may collect and store my personal information
-                      (name, phone, address, emergency contact) and any health-related information
-                      for membership management and safety purposes. I have read and accept the{" "}
-                      <a href="/privacy" target="_blank">Privacy Policy</a> and{" "}
-                      <a href="/terms" target="_blank">Terms & Conditions</a>. I understand that
-                      fees are <strong className="non-refundable">non-refundable</strong> once paid.
-                    </p>
-                  </div>
-                </label>
-              </div>
-
-              {/* Security check.
-                  Placed directly under the consent box and above the trust
-                  badges, so it reads as the last thing before submitting
-                  rather than an interruption in the middle of the fields.
-                  key={captchaKey} remounts it after a submit has spent the
-                  token — see the captchaToken state for why. */}
-              <div className="consent-box" key={captchaKey}>
-                <TurnstileWidget
-                  onVerify={(token) => {
-                    setCaptchaToken(token);
-                    if (token) setFormError("");
-                  }}
-                  action="join"
-                  theme="dark"
-                />
-              </div>
-
-              {/* SUBTLE TRUST BADGES — Monochrome yellow */}
-              <div className="trust-strip">
-                <div className="trust-item">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="16" height="16">
-                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                    <path d="M7 11V7a5 5 0 0110 0v4" />
-                  </svg>
-                  <div>
-                    <p className="trust-title">SSL Secured</p>
-                    <p className="trust-sub">256-bit HTTPS</p>
-                  </div>
                 </div>
-                {paymentMode !== "contact" ? (
-                  <>
-                    <div className="trust-item">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="16" height="16">
-                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                      </svg>
-                      <div>
-                        <p className="trust-title">Razorpay</p>
-                        <p className="trust-sub">RBI Approved</p>
-                      </div>
-                    </div>
-                    <div className="trust-item">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="16" height="16">
-                        <polyline points="20 6 9 17 4 12" />
-                      </svg>
-                      <div>
-                        {/* Razorpay holds this certification, not Brothers Gym.
-                            Dropping the attribution reads as a claim about us. */}
-                        <p className="trust-title">PCI-DSS</p>
-                        <p className="trust-sub">Razorpay Level 1</p>
-                      </div>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <div className="trust-item">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="16" height="16">
-                        <rect x="1" y="4" width="22" height="16" rx="2" />
-                        <line x1="1" y1="10" x2="23" y2="10" />
-                      </svg>
-                      <div>
-                        <p className="trust-title">Pay at the gym</p>
-                        <p className="trust-sub">Cash or UPI, in person</p>
-                      </div>
-                    </div>
-                    <div className="trust-item">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="16" height="16">
-                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                        <polyline points="9 12 11 14 15 10" />
-                      </svg>
-                      <div>
-                        <p className="trust-title">Nothing charged</p>
-                        <p className="trust-sub">Not a rupee online</p>
-                      </div>
-                    </div>
-                  </>
-                )}
-                <div className="trust-item">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="16" height="16">
-                    <line x1="12" y1="1" x2="12" y2="23" />
-                    <path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6" />
-                  </svg>
-                  <div>
-                    <p className="trust-title">No Hidden Fees</p>
-                    <p className="trust-sub">Transparent pricing</p>
-                  </div>
-                </div>
-              </div>
+                {formError && <p className="join-error" role="alert">{formError}</p>}
 
-              {formError && <div className="form-error">⚠ {formError}</div>}
-
-              <button
-                type="submit"
-                className="submit-btn"
-                disabled={loading || !consentChecked || !captchaToken}
-              >
-                {loading ? (
-                  <>
-                    <svg
-                      width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-                      style={{ animation: "spin 1s linear infinite" }}
-                    >
-                      <path d="M21 12a9 9 0 11-6.219-8.56" />
-                    </svg>
-                    {paymentMode === "contact" ? "Saving your details..." : "Opening payment..."}
-                  </>
-                ) : (
-                  <>
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <rect x="1" y="4" width="22" height="16" rx="2" />
-                      <line x1="1" y1="10" x2="23" y2="10" />
-                    </svg>
-                    {paymentMode === "contact" ? "Send My Details" : "Pay & Join Now"}
-                  </>
-                )}
-              </button>
-
-              <div className="secure-note">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                  <path d="M7 11V7a5 5 0 0110 0v4" />
-                </svg>
-                {paymentMode === "contact"
-                  ? "No payment is taken on this page. Your details go to the gym and you pay them directly."
-                  : "Your payment is processed by Razorpay. We never see or store card/UPI details."}
-              </div>
-            </form>
-          </div>
+                <button type="submit" className="join-primary join-submit" disabled={loading}>
+                  {loading && <LoaderCircle className="join-spinner" size={18} aria-hidden="true" />}
+                  {loading
+                    ? paymentMode === "contact" ? "Sending your request…" : "Opening checkout…"
+                    : paymentMode === "contact"
+                      ? memberType === "renewal" ? "Send renewal request" : "Send membership request"
+                      : `Pay ${formatINR(selectedPlan.price)}`}
+                </button>
+                <p className="join-payment-note">
+                  {paymentMode === "contact"
+                    ? "The branch will call to arrange payment at the gym."
+                    : "Pay by UPI, card or net banking through Razorpay."}
+                </p>
+              </form>
+            </div>
+          </section>
         )}
 
-        {/* ==================================================================
-            STEP 4 — CONTACT THE GYM
-
-            The only screen a member sees when money did NOT move online. There
-            is deliberately nothing here to pay with: no UPI ID, no QR code, no
-            "transfer ₹X to this account", and no way to tell us you've paid.
-            That whole apparatus is what created the argument this rewrite
-            removes — a member insisting they'd transferred the money and an
-            owner with no way to check.
-
-            What it does give them: the reference, the branch's phone and
-            WhatsApp, and where to walk in. The owner already has an email about
-            them (createJoinLead sends it) and their row in Join Requests.
-            ================================================================== */}
         {step === 4 && leadInfo && (
-          <div>
-            <div className="selected-branch-banner">
-              <div className="selected-branch-info">
-                <div className="branch-icon">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z" />
-                  </svg>
-                </div>
-                <div>
-                  <div className="selected-branch-label">
-                    {leadInfo.reason === "dismissed"
-                      ? "Payment not completed"
-                      : "Details saved — one call to finish"}
-                  </div>
-                  <div className="selected-branch-name">
-                    {leadInfo.branchName || "Brothers Gym"}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* What happens next, and the one thing that must be unmissable:
-                nothing was charged. A member who thinks they've paid stops
-                expecting the call, then turns up believing they're a member. */}
-            <div className="pay-not-configured">
-              <strong>
-                {leadInfo.reason === "dismissed"
-                  ? "No payment was taken"
-                  : "Online payment isn't available"}
-              </strong>
-              <p>
-                {leadInfo.reason === "off"
-                  ? "Card and UPI payments aren't switched on for this website yet, so "
-                  : leadInfo.reason === "dismissed"
-                    ? "You closed the payment window before it finished, so "
-                    : "Something went wrong with the payment gateway, so "}
-                <strong style={{ display: "inline", fontSize: "inherit" }}>
-                  nothing has been charged
-                </strong>
-                {" — not a rupee. Your details are saved, so you don't have to fill "}
-                the form again. Call or WhatsApp the gym, pay them directly, and
-                they&apos;ll activate your membership straight away.
-              </p>
-              {leadInfo.branchAddress && (
-                <p style={{ marginBottom: 0 }}>
-                  Or just walk in: <strong style={{ display: "inline", fontSize: "inherit" }}>
-                    {leadInfo.branchAddress}
-                  </strong>
+          <section className="join-result">
+            <header className="join-stage-header">
+              <div>
+                <h1 ref={stepHeading} tabIndex={-1}>Finish at the gym</h1>
+                <p className="join-description">
+                  {leadInfo.reason === "dismissed"
+                    ? "Your checkout was closed. The branch has your details."
+                    : leadInfo.reason === "failed"
+                      ? "Online checkout was unavailable. The branch has your details."
+                      : "Your details are saved. The branch will call to arrange payment."}
                 </p>
-              )}
-            </div>
+              </div>
+            </header>
 
-            {/* Two ways to reach the gym. The WhatsApp message is pre-filled with
-                the reference, their name and the amount, so the owner can act on
-                it without asking three follow-up questions. */}
-            {(leadInfo.branchPhone || "").trim() ? (
-              <div className="owner-actions">
-                <a className="owner-btn" href={`tel:${leadInfo.branchPhone}`}>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z" />
-                  </svg>
-                  <span className="owner-btn-label">
-                    Call<span className="btn-more"> the gym</span>
-                  </span>
+            <div className="join-reference">
+              <div>
+                <p>Request reference</p>
+                <strong>{leadInfo.reference}</strong>
+              </div>
+              <button
+                type="button"
+                className="join-secondary"
+                aria-label="Copy request reference"
+                onClick={() => copyText(leadInfo.reference, "Reference")}
+              >
+                Copy
+              </button>
+            </div>
+            <p className="join-description join-reference-note">
+              Quote this reference when you contact the gym.
+              {leadInfo.email && <> A copy was sent to <strong>{leadInfo.email}</strong>.</>}
+            </p>
+
+            <dl className="join-summary-lines">
+              <div><dt>Branch</dt><dd>{leadInfo.branchName || "Brothers Gym"}</dd></div>
+              <div><dt>Name</dt><dd>{leadInfo.memberName}</dd></div>
+              <div><dt>Request</dt><dd>{leadInfo.isRenewal ? "Renewal" : "New membership"}</dd></div>
+              <div><dt>Plan</dt><dd>{leadInfo.planName}</dd></div>
+              <div><dt>Duration</dt><dd>{leadInfo.planDurationDays} days</dd></div>
+              <div><dt>Paid online</dt><dd>{formatINR(0)}</dd></div>
+              <div className="join-summary-total"><dt>Pay at the gym</dt><dd>{formatINR(leadInfo.amount)}</dd></div>
+            </dl>
+
+            {leadInfo.branchAddress && <p className="join-description join-visit-address">{leadInfo.branchAddress}</p>}
+            {leadInfo.branchPhone?.trim() ? (
+              <div className="join-result-actions">
+                <a className="join-primary" href={`tel:${leadInfo.branchPhone}`}>
+                  <Phone size={16} aria-hidden="true" /> Call the gym
                 </a>
-                <a
-                  className="owner-btn whatsapp"
-                  href={ownerWhatsAppLink(leadInfo)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <svg viewBox="0 0 24 24" fill="currentColor" stroke="none">
-                    <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38c1.45.79 3.08 1.21 4.79 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.8 14.02c-.24.68-1.4 1.3-1.94 1.35-.5.05-1.13.24-3.66-.77-3.08-1.24-5.06-4.4-5.21-4.6-.15-.2-1.24-1.65-1.24-3.15s.79-2.24 1.07-2.54c.28-.3.61-.38.81-.38.2 0 .4 0 .58.01.19.01.44-.07.68.52.24.6.83 2.06.9 2.21.07.15.12.32.02.52-.1.2-.15.32-.3.5-.15.17-.31.38-.44.51-.15.15-.3.31-.13.6.17.3.76 1.25 1.63 2.02 1.12 1 2.06 1.31 2.36 1.46.3.15.47.13.64-.08.17-.2.74-.86.94-1.16.2-.3.4-.25.67-.15.27.1 1.71.81 2 .96.3.15.5.22.57.35.07.12.07.72-.17 1.4z" />
-                  </svg>
-                  <span className="owner-btn-label">
-                    WhatsApp<span className="btn-more"> the gym</span>
-                  </span>
+                <a className="join-secondary" href={ownerWhatsAppLink(leadInfo)} target="_blank" rel="noopener noreferrer">
+                  <MessageCircle size={17} aria-hidden="true" /> WhatsApp the gym
                 </a>
               </div>
             ) : (
-              // No number on the branch record. Saying "call the gym" with
-              // nothing to call would be worse than admitting we can't help.
-              <div className="pay-not-configured">
-                <p style={{ marginBottom: 0 }}>
-                  We don&apos;t have a phone number on file for this branch. Please
-                  visit in person and quote your reference below — the gym already
-                  has your details.
+              <p className="join-description">Visit the branch with your reference to arrange payment.</p>
+            )}
+            <div className="join-result-actions">
+              <Link className="join-text-button" href={`/join/status?ref=${encodeURIComponent(leadInfo.reference)}`}>
+                Check request status <ArrowUpRight size={15} aria-hidden="true" />
+              </Link>
+              <button type="button" className="join-text-button" onClick={resetAll}>Start a new request</button>
+            </div>
+          </section>
+        )}
+
+        {step === 5 && paidInfo && (
+          <section className="join-result">
+            <header className="join-stage-header">
+              <div>
+                <h1 ref={stepHeading} tabIndex={-1}>{paidInfo.isRenewal ? "Membership renewed" : "Membership active"}</h1>
+                <p className="join-description">
+                  Payment received{paidInfo.branchName ? ` at ${paidInfo.branchName}` : ""}.
                 </p>
               </div>
-            )}
+            </header>
 
-            {/* What they were signing up for, and what it will cost at the
-                counter. "at the gym" on the total is load-bearing: it is the
-                difference between a price and an instruction to transfer money. */}
-            <div className="order-summary">
-              <div className="order-title">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z" />
-                  <line x1="3" y1="6" x2="21" y2="6" />
-                  <path d="M16 10a4 4 0 01-8 0" />
-                </svg>
-                Your Request
-              </div>
-              <div className="order-row">
-                <span className="label">Name</span>
-                <span className="value">{leadInfo.memberName}</span>
-              </div>
-              <div className="order-row">
-                <span className="label">Plan</span>
-                <span className="value">{leadInfo.planName}</span>
-              </div>
-              <div className="order-row">
-                <span className="label">Duration</span>
-                <span className="value">{leadInfo.planDurationDays} days</span>
-              </div>
-              <div className="order-row">
-                <span className="label">
-                  {leadInfo.isRenewal ? "Renewal" : "New member"}
-                </span>
-                <span className="value">{leadInfo.reference}</span>
-              </div>
-              <div className="order-row total">
-                <span className="label">Pay at the gym</span>
-                <span className="value">
-                  ₹{leadInfo.amount.toLocaleString("en-IN")}
-                </span>
-              </div>
-            </div>
-
-            {/* The reference is how the owner finds this exact request in a queue
-                of them, so it gets its own badge rather than being buried in the
-                summary above. */}
-            <div className="ack-card">
-              <p className="ack-text" style={{ marginBottom: 14 }}>
-                Quote this when you speak to the gym
-              </p>
-              <div className="reference-badge">{leadInfo.reference}</div>
-              <div className="ack-ref">
-                <div className="copy-field">
-                  <div className="copy-field-main">
-                    <div className="copy-field-label">Your reference</div>
-                    <div className="copy-field-value">{leadInfo.reference}</div>
+            {paidInfo.gymId > 0 ? (
+              <>
+                <div className="join-reference">
+                  <div>
+                    <p>Gym ID</p>
+                    <strong>#{paidInfo.gymId}</strong>
                   </div>
                   <button
                     type="button"
-                    className="copy-btn"
-                    onClick={() => copyText(leadInfo.reference, "Reference")}
+                    className="join-secondary"
+                    aria-label="Copy Gym ID"
+                    onClick={() => copyText(String(paidInfo.gymId), "Gym ID")}
                   >
                     Copy
                   </button>
                 </div>
-              </div>
-
-              {leadInfo.email && (
-                <p className="ack-text" style={{ marginTop: 14 }}>
-                  We&apos;ve sent a copy to <strong>{leadInfo.email}</strong>.
+                <p className="join-description join-reference-note">
+                  Save your Gym ID for renewals.
+                  {paidInfo.emailedTo
+                    ? <> A receipt is on its way to <strong>{paidInfo.emailedTo}</strong>.</>
+                    : " Take a screenshot for your records."}
                 </p>
-              )}
+              </>
+            ) : (
+              <p className="join-description join-reference-note">Ask the gym for your Gym ID on your next visit.</p>
+            )}
 
-              <a
-                className="status-link"
-                href={`/join/status?ref=${encodeURIComponent(leadInfo.reference)}`}
-              >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <circle cx="12" cy="12" r="10" />
-                  <polyline points="12 6 12 12 16 14" />
-                </svg>
-                Check my status
-              </a>
-            </div>
-
-            <button type="button" className="pay-startover" onClick={resetAll}>
-              Start a new request
-            </button>
-          </div>
-        )}
-
-        {/* ==================================================================
-            STEP 5 — PAID AND ACTIVE
-
-            Only reachable from the gateway's success handler, i.e. money has
-            actually been captured and verified server-side. The Gym ID is the
-            one thing on this screen that matters: it is what they need to renew,
-            to sign in at the counter, and to prove who they are — so it is
-            rendered here, copyable, rather than living only in an email that may
-            never arrive (the sending domain isn't verified yet, and the address
-            is optional in the first place).
-            ================================================================== */}
-        {step === 5 && paidInfo && (
-          <div>
-            <div className="ack-card">
-              <div className="ack-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
-                  <polyline points="20 6 9 17 4 12" />
-                </svg>
-              </div>
-              <div className="ack-title">
-                {paidInfo.isRenewal ? "Renewed — you're all set! 💪" : "You're in! 💪"}
-              </div>
-              <p className="ack-text">
-                Payment received{paidInfo.amount ? ` — ₹${paidInfo.amount.toLocaleString("en-IN")}` : ""}
-                {paidInfo.branchName ? ` at ${paidInfo.branchName}` : ""}. Your
-                membership is active right now, nothing else to do.
-              </p>
-
-              {/* gymId can be 0 on the idempotent replay path (a double-submitted
-                  callback for a join whose member row we can't re-read). Showing
-                  "#0" would be worse than saying so. */}
-              {paidInfo.gymId > 0 ? (
-                <>
-                  <p className="ack-text" style={{ marginBottom: 14, marginTop: 18 }}>
-                    <strong>Save your Gym ID.</strong> You&apos;ll need it every time
-                    you renew.
-                  </p>
-                  <div className="reference-badge">#{paidInfo.gymId}</div>
-                  <div className="ack-ref">
-                    <div className="copy-field">
-                      <div className="copy-field-main">
-                        <div className="copy-field-label">Your Gym ID</div>
-                        <div className="copy-field-value">#{paidInfo.gymId}</div>
-                      </div>
-                      <button
-                        type="button"
-                        className="copy-btn"
-                        onClick={() => copyText(String(paidInfo.gymId), "Gym ID")}
-                      >
-                        Copy
-                      </button>
-                    </div>
-                  </div>
-                </>
-              ) : (
-                <p className="ack-text" style={{ marginTop: 18 }}>
-                  This payment was already processed. Ask the gym for your Gym ID
-                  when you next visit — your membership is active either way.
-                </p>
-              )}
-
-              {/* Whether they have it in writing, or whether this screen is the
-                  only copy. Two different instructions, so say which one applies
-                  rather than a hopeful "check your email". */}
-              <p className="ack-text" style={{ marginTop: 14 }}>
-                {paidInfo.emailedTo ? (
-                  <>
-                    A receipt with your Gym ID is on its way to{" "}
-                    <strong>{paidInfo.emailedTo}</strong>.
-                  </>
-                ) : (
-                  <>
-                    <strong>This screen is your only copy</strong> — take a
-                    screenshot before you close it. The gym has your details and
-                    can look your Gym ID up any time.
-                  </>
-                )}
-              </p>
-            </div>
-
-            <div className="order-summary">
-              <div className="order-title">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <polyline points="20 6 9 17 4 12" />
-                </svg>
-                Membership
-              </div>
-              <div className="order-row">
-                <span className="label">Name</span>
-                <span className="value">{paidInfo.memberName}</span>
-              </div>
-              {paidInfo.planName && (
-                <div className="order-row">
-                  <span className="label">Plan</span>
-                  <span className="value">{paidInfo.planName}</span>
-                </div>
-              )}
+            <dl className="join-summary-lines">
+              <div><dt>Name</dt><dd>{paidInfo.memberName}</dd></div>
+              {paidInfo.planName && <div><dt>Plan</dt><dd>{paidInfo.planName}</dd></div>}
               {paidInfo.expiry && (
-                <div className="order-row">
-                  <span className="label">Valid till</span>
-                  <span className="value">{paidInfo.expiry}</span>
+                <div>
+                  <dt>Valid through</dt>
+                  <dd><time dateTime={paidInfo.expiry}>{formatDateIn(paidInfo.expiry)}</time></dd>
                 </div>
               )}
-              <div className="order-row total">
-                <span className="label">Paid</span>
-                <span className="value">
-                  ₹{paidInfo.amount.toLocaleString("en-IN")}
-                </span>
-              </div>
+              <div className="join-summary-total"><dt>Paid</dt><dd>{formatINR(paidInfo.amount)}</dd></div>
+            </dl>
+            <div className="join-result-actions">
+              <button type="button" className="join-secondary" onClick={resetAll}>Join another membership</button>
             </div>
-
-            <button type="button" className="pay-startover" onClick={resetAll}>
-              Join another membership
-            </button>
-          </div>
+          </section>
         )}
-      </div>
-    </>
+      </main>
+    </div>
   );
 }

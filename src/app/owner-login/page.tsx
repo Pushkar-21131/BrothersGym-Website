@@ -5,6 +5,7 @@ import { completeOwnerLogin } from "@/app/actions/auth";
 import { sendLoginOTP } from "@/app/actions/otp";
 import { ShieldCheck, AlertTriangle } from "lucide-react";
 import Link from "next/link";
+import LoginPasswordInput from "@/app/components/login-password-input";
 import TurnstileWidget from "@/app/components/turnstile-widget";
 
 export default function OwnerAccessPage() {
@@ -17,7 +18,7 @@ export default function OwnerAccessPage() {
   const [captchaToken, setCaptchaToken] = useState<string>("");
   const [captchaKey, setCaptchaKey] = useState(0);
 
-  async function handlePasswordStep(e: React.FormEvent) {
+  async function handlePasswordStep(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError("");
 
@@ -28,12 +29,16 @@ export default function OwnerAccessPage() {
 
     setLoading(true);
 
+    // Read the fields directly so saved credentials filled by the browser are included.
+    const formData = new FormData(e.currentTarget);
+    const submittedEmail = String(formData.get("email") ?? "");
+    const submittedPassword = String(formData.get("password") ?? "");
     const deviceInfo = `${navigator.userAgent.slice(0, 100)}`;
-    const adminEmail = email.trim().toLowerCase();
+    const adminEmail = submittedEmail.trim().toLowerCase();
 
     // Credentials + captcha are validated server-side here; the OTP email is
     // only sent once they check out.
-    const result = await sendLoginOTP(adminEmail, deviceInfo, password, captchaToken);
+    const result = await sendLoginOTP(adminEmail, deviceInfo, submittedPassword, captchaToken);
     setLoading(false);
 
     if (result.error) {
@@ -44,6 +49,8 @@ export default function OwnerAccessPage() {
       return;
     }
 
+    setEmail(submittedEmail);
+    setPassword(submittedPassword);
     setStep("otp");
   }
 
@@ -114,8 +121,7 @@ export default function OwnerAccessPage() {
                 name="email"
                 type="email"
                 autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                defaultValue={email}
                 required
                 className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-4 py-3 focus:outline-none focus:border-yellow-500"
                 placeholder="owner@gmail.com"
@@ -133,15 +139,9 @@ export default function OwnerAccessPage() {
                   Forgot password?
                 </Link>
               </div>
-              <input
+              <LoginPasswordInput
                 id="owner-password"
-                name="password"
-                type="password"
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-4 py-3 focus:outline-none focus:border-yellow-500"
+                defaultValue={password}
                 placeholder="Enter private password"
               />
             </div>

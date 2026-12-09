@@ -7,6 +7,7 @@ import { captureError } from "@/lib/report";
 import Link from "next/link";
 import toast from "react-hot-toast";
 import { ShieldCheck, AlertTriangle } from "lucide-react";
+import LoginPasswordInput from "@/app/components/login-password-input";
 import TurnstileWidget from "@/app/components/turnstile-widget";
 
 function StaffLoginForm() {
@@ -26,7 +27,7 @@ function StaffLoginForm() {
     }
   }, [searchParams]);
 
-  async function handlePasswordStep(e: React.FormEvent) {
+  async function handlePasswordStep(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError("");
 
@@ -37,13 +38,17 @@ function StaffLoginForm() {
 
     setLoading(true);
 
+    // Read the fields directly so saved credentials filled by the browser are included.
+    const formData = new FormData(e.currentTarget);
+    const submittedEmail = String(formData.get("email") ?? "");
+    const submittedPassword = String(formData.get("password") ?? "");
     const deviceInfo = `${navigator.userAgent.slice(0, 100)}`;
 
     // Credentials and captcha are checked server-side here; the code is only
     // emailed once they both check out.
     const result = await staffLoginAction(
-      email.trim().toLowerCase(),
-      password,
+      submittedEmail.trim().toLowerCase(),
+      submittedPassword,
       deviceInfo,
       captchaToken
     );
@@ -58,6 +63,8 @@ function StaffLoginForm() {
       return;
     }
 
+    setEmail(submittedEmail);
+    setPassword(submittedPassword);
     setStep("otp");
   }
 
@@ -122,8 +129,7 @@ function StaffLoginForm() {
                 name="email"
                 required
                 autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                defaultValue={email}
                 className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-4 py-3 focus:outline-none focus:border-yellow-500"
                 placeholder="staff@brothersgym.com"
               />
@@ -133,15 +139,9 @@ function StaffLoginForm() {
               <label htmlFor="staff-password" className="block text-sm font-medium mb-2">
                 Password
               </label>
-              <input
+              <LoginPasswordInput
                 id="staff-password"
-                type="password"
-                name="password"
-                required
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-4 py-3 focus:outline-none focus:border-yellow-500"
+                defaultValue={password}
                 placeholder="Enter password"
               />
             </div>

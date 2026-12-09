@@ -23,8 +23,7 @@ function normalizeIndianPhone(phone: string) {
 /**
  * How many messages one admin account may send per hour.
  *
- * Sized ABOVE a legitimate bulk send, not below it: sendAllSMS() in the
- * reminders panel loops the whole expiring-members list, one send every 400ms,
+ * The reminders panel sends to selected members, one send every 400ms,
  * and a few hundred members is an ordinary day for a gym. A cap that cut a real
  * bulk send short would silently stop half the reminders — members would simply
  * not hear from the gym, and the counter would report the failure as a normal

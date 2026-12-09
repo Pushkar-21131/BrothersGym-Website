@@ -1,10 +1,11 @@
 import { db } from "@/db";
-import { members } from "@/db/schema";
+import { branches, members } from "@/db/schema";
 import { asc, eq, inArray, and } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import ReminderPanel, { type Member } from "./reminder-panel";
 import { getBranchScope } from "@/lib/branch";
 import { getVerifiedRole, hasPermission, getFirstAllowedAdminPath, getHiddenFields } from "@/lib/auth-check";
+import { istDateString } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -25,11 +26,7 @@ export default async function RemindersPage() {
 
   const scope = await getBranchScope();
 
-  // Only the columns reminder-panel.tsx reads. `select()` with no column list
-  // returned all ~20 and TypeScript accepted the wider object against the
-  // panel's six-field `Member`, so nothing flagged it — see the note on that
-  // type. The fee stays: it is the amount the member is about to be told they
-  // owe, and lib/whatsapp.ts builds the message from it.
+  // Select only the fields used by the reminder list and message templates.
   const allMembers: Member[] = await db
     .select({
       id: members.id,
@@ -38,8 +35,11 @@ export default async function RemindersPage() {
       contactNumber: members.contactNumber,
       feeAmount: members.feeAmount,
       membershipExpiry: members.membershipExpiry,
+      branchId: members.branchId,
+      branchName: branches.name,
     })
     .from(members)
+    .leftJoin(branches, eq(members.branchId, branches.id))
     .where(
       and(
         eq(members.leftGym, false),
@@ -48,27 +48,14 @@ export default async function RemindersPage() {
           : inArray(members.branchId, scope.branchIds)
       )
     )
-    .orderBy(asc(members.membershipExpiry));
+    .orderBy(asc(members.branchId), asc(members.gymId));
 
-  const today = new Date();
-  const in7 = new Date();
-  in7.setDate(today.getDate() + 7);
-
-  // A member's phone number is one field, and `members` is where the owner ticks
-  // it off — but this page is the second place it is rendered, and hiding it on
-  // the members list alone would have left every number readable here. The
-  // default staff permissions grant reminders.canView, so that hole would have
-  // been the normal case rather than an edge one. Blanked at the boundary like
-  // members/page.tsx; lib/whatsapp.ts then reports no dialable number and every
-  // send path refuses of its own accord, which is the honest outcome — an
-  // account that may not see a number cannot address a message to it.
+  // Blank hidden phone numbers before they reach the browser or its search.
   const hiddenFields = role === "owner" ? [] : await getHiddenFields("members");
-  const hidden = new Set(hiddenFields);
-  const safeMembers: Member[] = hidden.has("contactNumber")
+  const hidePhone = hiddenFields.includes("contactNumber");
+  const safeMembers: Member[] = hidePhone
     ? allMembers.map((m) => ({ ...m, contactNumber: "" }))
     : allMembers;
-
-  const expiring = safeMembers.filter((m) => new Date(m.membershipExpiry) <= in7);
 
   const scopeLabel = scope.type === "single" ? scope.branchName : "All Branches";
 
@@ -77,17 +64,18 @@ export default async function RemindersPage() {
       <div className="adm-head">
         <h1 className="adm-h1">Reminders</h1>
         <p className="adm-sub">
-          <strong>{scopeLabel}</strong> · {expiring.length} need chasing
+          <strong>{scopeLabel}</strong>
         </p>
       </div>
 
       <ReminderPanel
+        key={scope.type === "single" ? scope.branchId : "all"}
         members={safeMembers}
-        expiringMembers={expiring}
-        role={role}
+        today={istDateString()}
+        showBranches={scope.type === "all" && scope.branchIds.length > 1}
         canSendWhatsApp={canSendWhatsApp}
         canSendSMS={canSendSMS}
-        hiddenFields={hiddenFields}
+        hidePhone={hidePhone}
       />
     </>
   );

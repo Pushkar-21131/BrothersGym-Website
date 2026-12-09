@@ -2242,11 +2242,211 @@
   align-self: auto;
 }
 
-/* Bulk send buttons on the reminders page. */
-.adm-bulk {
+/* ===== Reminders ===== */
+.adm-reminders {
   display: grid;
+  gap: 16px;
+  container-type: inline-size;
+}
+
+.adm-reminders-filters {
+  display: grid;
+  gap: 10px;
+}
+.adm-reminders-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.adm-reminders-controls .adm-search {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin: 0;
+}
+.adm-reminders-controls .adm-select:only-of-type { grid-column: 1 / -1; }
+.adm-reminders-controls .adm-select { min-width: 0; height: 44px; padding-block: 0; }
+.adm-reminders .adm-search input::placeholder,
+.adm-reminders .adm-search svg,
+.adm-reminders .adm-label,
+.adm-reminders .adm-hint,
+.adm-reminders .adm-empty-text { color: var(--text2); }
+
+.adm-reminders-filter-row,
+.adm-reminders-list-head,
+.adm-reminders-selection {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+.adm-reminders-chips {
+  flex-wrap: wrap;
+  overflow: visible;
+  margin: 0;
+  padding: 0;
+}
+.adm-reminders-chips .adm-chip { height: 44px; }
+.adm-reminders-chips .adm-chip span { margin-left: 3px; font-variant-numeric: tabular-nums; }
+.adm-reminders button:not(:disabled),
+.adm-reminders summary { cursor: pointer; }
+.adm-reminders :is(button, summary, a, input[type="checkbox"]):focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+.adm-reminders-text-button {
+  min-height: 44px;
+  padding: 0 4px;
+  color: var(--text2);
+  font-size: 13px;
+  font-weight: 600;
+}
+.adm-reminders-text-button:hover { color: var(--text); text-decoration: underline; }
+.adm-reminders-text-button:disabled { opacity: 0.55; }
+
+.adm-reminders-settings,
+.adm-reminders-list {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius-sm);
+}
+.adm-reminders-settings > summary {
+  display: flex;
+  align-items: center;
   gap: 9px;
-  margin-top: 14px;
+  min-height: 48px;
+  padding: 9px 13px;
+  border-radius: var(--radius-sm);
+  list-style: none;
+  font-size: 14px;
+  font-weight: 700;
+  scroll-margin-top: calc(var(--top) + var(--st) + 10px);
+}
+.adm-reminders-settings > summary::-webkit-details-marker { display: none; }
+.adm-reminders-settings > summary:hover { background: var(--surface2); }
+.adm-reminders-settings > summary svg { flex-shrink: 0; color: var(--text2); }
+.adm-reminders-settings > summary small {
+  margin-left: auto;
+  color: var(--text2);
+  text-align: right;
+  font-size: 12px;
+  font-weight: 500;
+}
+.adm-reminders-chevron { margin-left: auto; }
+.adm-reminders-settings > summary small + .adm-reminders-chevron { margin-left: 0; }
+.adm-reminders-settings[open] .adm-reminders-chevron { transform: rotate(180deg); }
+.adm-reminders-composer {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  padding: 14px;
+  border-top: 1px solid var(--border2);
+}
+.adm-reminders-preview { display: grid; gap: 10px; min-width: 0; }
+.adm-reminders-preview h3 { font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
+.adm-reminders-preview h3 span { color: var(--text2); font-weight: 500; }
+
+.adm-reminders-list-head { margin-bottom: 8px; }
+.adm-reminders-list-head h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  scroll-margin-top: calc(var(--top) + var(--st) + 10px);
+}
+.adm-reminders-list-head p,
+.adm-reminders-selection p,
+.adm-reminders-pagination span { color: var(--text2); font-size: 13px; }
+.adm-reminders-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.adm-reminders .adm-btn.sm { min-height: 44px; padding-inline: 9px; white-space: nowrap; }
+.adm-reminders .adm-btn.adm-reminders-whatsapp {
+  background: var(--green-soft);
+  color: var(--green2);
+}
+.adm-reminders .adm-btn.adm-reminders-sms {
+  background: var(--blue-soft);
+  color: var(--blue2);
+}
+.adm-reminders .adm-btn:is(.adm-reminders-whatsapp, .adm-reminders-sms):hover:not(:disabled) {
+  background: var(--surface3);
+}
+.adm-reminders-selection {
+  margin-bottom: 8px;
+  padding: 7px 10px;
+  background: var(--gold-soft);
+  border: 1px solid var(--gold-glow);
+  border-radius: var(--radius-xs);
+}
+.adm-reminders-selection strong { color: var(--text); }
+
+.adm-reminders-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.adm-reminders-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: "select member" "select expiry" "actions actions";
+  align-items: center;
+  gap: 7px 8px;
+  min-width: 0;
+  padding: 11px 12px 11px 6px;
+  border-bottom: 1px solid var(--border2);
+}
+.adm-reminders-row:last-child { border-bottom: 0; }
+.adm-reminders-row.selected { background: var(--gold-soft); }
+.adm-reminders-row .adm-tick {
+  grid-area: select;
+  align-self: start;
+  width: 44px;
+  height: 44px;
+  margin: -4px 0 0;
+}
+.adm-reminders-member { grid-area: member; min-width: 0; overflow-wrap: anywhere; }
+.adm-reminders-member strong { font-size: 15px; }
+.adm-reminders-meta,
+.adm-reminders-expiry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 8px;
+  color: var(--text2);
+  font-size: 12.5px;
+}
+.adm-reminders-meta { margin-top: 3px; }
+.adm-reminders-expiry { grid-area: expiry; }
+.adm-reminders-row-actions { grid-area: actions; }
+.adm-reminders-empty { border: 1px solid var(--border2); border-radius: var(--radius-sm); }
+.adm-reminders-empty .adm-btn { margin-top: 12px; }
+.adm-reminders-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-top: 12px;
+}
+
+@container (max-width: 340px) {
+  .adm-reminders-controls { grid-template-columns: minmax(0, 1fr); }
+}
+@container (min-width: 720px) {
+  .adm-reminders-controls { display: flex; }
+  .adm-reminders-controls .adm-search { flex: 1; }
+  .adm-reminders-controls .adm-select { width: auto; }
+  .adm-reminders-composer.with-template {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+  .adm-reminders-row {
+    grid-template-columns: auto minmax(0, 1fr) minmax(135px, 0.55fr) auto;
+    grid-template-areas: "select member expiry actions";
+    column-gap: 12px;
+  }
+  .adm-reminders-row .adm-tick { align-self: center; margin: 0; }
+  .adm-reminders-row-actions { justify-content: flex-end; }
+  .adm-reminders .adm-btn.sm { min-height: 36px; }
 }
 
 /* ===== Inactive & Left: picking a batch =====
@@ -2615,10 +2815,6 @@
   .adm-toolbar .adm-btn {
     flex: 0 0 auto;
   }
-  .adm-bulk {
-    grid-template-columns: repeat(auto-fit, minmax(190px, 270px));
-  }
-
   /* A filter control, not a form field: full width here would be a dropdown the
      length of the page with the select-all button orphaned at the far end. */
   .adm-agesel {

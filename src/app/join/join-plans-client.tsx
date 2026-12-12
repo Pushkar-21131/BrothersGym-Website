@@ -25,6 +25,23 @@ declare global {
   }
 }
 
+/**
+ * Opening hours per branch, shown as the badge on the branch card.
+ *
+ * There is no hours column in `branches`, and the same two strings are already
+ * stated on /contact and in the /plans fee FAQ. A branch code with no entry
+ * simply renders no badge, so a new branch is safe.
+ */
+const BRANCH_HOURS: Record<string, string> = {
+  NR: "Full day",
+  SP: "Split timings",
+};
+
+/** Price per 30 days, so a 3-month and a 12-month row compare like for like. */
+function monthlyRate(plan: Pick<Plan, "price" | "durationDays">) {
+  return Math.round((plan.price / plan.durationDays) * 30);
+}
+
 type Branch = {
   id: number;
   code: string;
@@ -195,6 +212,14 @@ export default function JoinPlansClient({
     setStep(2);
   }
 
+  /**
+   * Pick a plan without leaving the step.
+   *
+   * The row is a radio, and the dock below the fold carries the one action
+   * that moves on, so a member can compare two durations before committing.
+   * The renewal guard stays: the price is hidden until the member is verified,
+   * because otherwise a stranger can read any member's plan off this screen.
+   */
   function selectPlan(plan: Plan) {
     if (memberType === "renewal" && !verified) {
       document.getElementById("renew-gym-id")?.focus();
@@ -202,7 +227,6 @@ export default function JoinPlansClient({
     }
 
     setSelectedPlan(plan);
-    setStep(3);
   }
 
   function backToBranch() {
@@ -619,38 +643,39 @@ export default function JoinPlansClient({
 
         {step === 1 && (
           <section className="join-branch-stage">
-            <div className="join-intro">
-              <h1 ref={stepHeading} tabIndex={-1}>Join <span translate="no">Brothers Gym</span></h1>
-              <div className="join-training-photo" aria-hidden="true" />
-            </div>
-
             <div>
-              <h2>Choose a branch</h2>
-              <p className="join-description">
-                Pick the gym you’ll train at. For renewals, choose your current branch.
+              <h1 ref={stepHeading} tabIndex={-1}>Join <span translate="no">Brothers Gym</span></h1>
+              <p className="join-description join-branch-lede">
+                Two branches in West Delhi. Pick yours, then your plan.
               </p>
 
               {initialBranches.length > 0 ? (
                 <ul className="join-branch-list">
                   {initialBranches.map((branch) => (
-                    <li className="join-branch-row" key={branch.id}>
-                      <div className="join-branch-detail">
-                        <h3>{branch.name}</h3>
-                        <p>{branch.address}</p>
-                        {branch.phone && (
-                          <a className="join-phone-link" href={`tel:${branch.phone}`}>
-                            <Phone size={14} aria-hidden="true" /> {branch.phone}
-                          </a>
-                        )}
-                      </div>
+                    <li key={branch.id}>
                       <button
                         type="button"
-                        className="join-branch-action"
+                        className="join-branch-card"
                         onClick={() => selectBranch(branch)}
-                        aria-label={`View plans for ${branch.name}`}
+                        aria-label={`View plans for ${branch.name}, ${branch.address}`}
                       >
-                        <span>View plans</span>
-                        <ArrowRight size={19} aria-hidden="true" />
+                        <span
+                          className="join-branch-photo"
+                          style={{ backgroundImage: 'url("/images/hero-poster.jpg")' }}
+                          aria-hidden="true"
+                        />
+                        {BRANCH_HOURS[branch.code] && (
+                          <span className="join-branch-badge">{BRANCH_HOURS[branch.code]}</span>
+                        )}
+                        <span className="join-branch-copy">
+                          <strong>{branch.name}</strong>
+                          <span>{branch.address}</span>
+                          {branch.phone && (
+                            <span className="join-branch-phone">
+                              <Phone size={13} aria-hidden="true" /> {branch.phone}
+                            </span>
+                          )}
+                        </span>
                       </button>
                     </li>
                   ))}
@@ -671,10 +696,33 @@ export default function JoinPlansClient({
                 <h1 ref={stepHeading} tabIndex={-1}>Choose a plan</h1>
                 <p className="join-description">{selectedBranch.name}</p>
               </div>
-              <button type="button" className="join-secondary" onClick={backToBranch}>
-                Change branch
-              </button>
             </header>
+
+            <button
+              type="button"
+              className="join-branch-summary"
+              onClick={backToBranch}
+              aria-label={`Change branch — currently ${selectedBranch.name}`}
+            >
+              <span
+                className="join-branch-photo"
+                style={{ backgroundImage: 'url("/images/hero-poster.jpg")' }}
+                aria-hidden="true"
+              />
+              {BRANCH_HOURS[selectedBranch.code] && (
+                <span className="join-branch-badge">{BRANCH_HOURS[selectedBranch.code]}</span>
+              )}
+              <span className="join-branch-copy">
+                <strong>{selectedBranch.name}</strong>
+                <span>{selectedBranch.address}</span>
+                <span className="join-branch-phone">
+                  <Phone size={13} aria-hidden="true" /> {selectedBranch.phone}
+                </span>
+              </span>
+              <span className="join-branch-change">
+                Change branch <ChevronRight size={15} aria-hidden="true" />
+              </span>
+            </button>
 
             <div className="join-membership-type" role="group" aria-label="Membership type">
               <button
@@ -820,16 +868,17 @@ export default function JoinPlansClient({
                           className="join-plan-row"
                           onClick={() => selectPlan(plan)}
                           disabled={renewalBlocked}
+                          role="radio"
+                          aria-checked={selectedPlan?.id === plan.id}
                         >
+                          <span className="join-plan-radio" aria-hidden="true" />
                           <span className="join-plan-name">
                             <strong>{plan.name}</strong>
-                            {plan.description && <span>{plan.description}</span>}
+                            <span>{formatINR(monthlyRate(plan))} / month</span>
                           </span>
                           <span className="join-plan-price">
                             <strong>{formatINR(plan.price)}</strong>
-                            <span>{plan.durationDays} days</span>
                           </span>
-                          <ChevronRight size={19} aria-hidden="true" />
                         </button>
                       </li>
                     ))}
@@ -847,23 +896,36 @@ export default function JoinPlansClient({
                 <h1 ref={stepHeading} tabIndex={-1}>Your details</h1>
                 <p className="join-description">{memberType === "renewal" ? "Membership renewal" : "New membership"}</p>
               </div>
-              <button type="button" className="join-secondary" onClick={backToBranch} disabled={loading}>
-                Change branch
-              </button>
             </header>
 
             <div className="join-checkout">
               <aside className="join-summary" aria-labelledby="join-summary-title">
                 <h2 id="join-summary-title">Membership summary</h2>
+                <p className="join-summary-plan">
+                  <strong>{selectedPlan.name}</strong>
+                  <span>{formatINR(selectedPlan.price)}</span>
+                </p>
                 <dl className="join-summary-lines">
                   <div><dt>Branch</dt><dd>{selectedBranch.name}</dd></div>
-                  <div><dt>Plan</dt><dd>{selectedPlan.name}</dd></div>
-                  <div><dt>Duration</dt><dd>{selectedPlan.durationDays} days</dd></div>
+                  <div><dt>Valid for</dt><dd>{selectedPlan.durationDays} days</dd></div>
                   <div className="join-summary-total">
                     <dt>{paymentMode === "contact" ? "Pay at the gym" : "Total"}</dt>
                     <dd>{formatINR(selectedPlan.price)}</dd>
                   </div>
                 </dl>
+                <div className="join-summary-actions">
+                  <button type="button" className="join-text-button" onClick={backToBranch} disabled={loading}>
+                    Change branch <ChevronRight size={14} aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    className="join-text-button"
+                    onClick={() => { setSelectedPlan(null); setStep(2); }}
+                    disabled={loading}
+                  >
+                    Change plan <ChevronRight size={14} aria-hidden="true" />
+                  </button>
+                </div>
               </aside>
 
               <form className="join-details-form" onSubmit={handleContinue}>
@@ -1098,6 +1160,39 @@ export default function JoinPlansClient({
           </section>
         )}
       </main>
+
+      {/* The selection and its price stay on screen on the plan step, so a
+          member who has scrolled to the 12-month row never has to scroll back
+          to check what they picked. Only rendered where a plan is choosable. */}
+      {step === 2 && selectedBranch && (
+        <div className="join-dock">
+          <div className="join-shell join-dock-inner">
+            <div className="join-dock-selection">
+              <span>Selected</span>
+              <strong>
+                {selectedPlan
+                  ? `${selectedPlan.name} · ${formatINR(selectedPlan.price)}`
+                  : `Choose a plan at ${selectedBranch.name}`}
+              </strong>
+            </div>
+            <div className="join-dock-action">
+              {memberType === "renewal" && !verified ? (
+                <a className="join-secondary" href="#join-renew-title">Verify membership</a>
+              ) : (
+                <button
+                  type="button"
+                  className="join-primary"
+                  disabled={!selectedPlan || renewalBlocked}
+                  onClick={() => { setSelectedPlan(selectedPlan); setStep(3); }}
+                >
+                  {selectedPlan ? "Continue" : "Pick a plan"}
+                  <ArrowRight size={16} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

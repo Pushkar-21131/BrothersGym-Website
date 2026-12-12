@@ -38,7 +38,6 @@
 .join-header-actions { display: flex; align-items: center; gap: 10px; }
 .join-brand,
 .join-header-link,
-.join-phone-link,
 .join-text-button {
   display: inline-flex;
   align-items: center;
@@ -64,8 +63,7 @@
 }
 .join-header-link svg { flex-shrink: 0; }
 .join-header-link:hover,
-.join-text-button:hover,
-.join-phone-link:hover { color: var(--join-yellow); }
+.join-text-button:hover { color: var(--join-yellow); }
 .join-skip-link {
   position: absolute;
   z-index: 10;
@@ -135,37 +133,111 @@
 }
 .join-progress li.complete { color: var(--join-text); }
 
-.join-branch-stage { display: grid; gap: 28px; }
-.join-intro h1 { font-size: clamp(2.5rem, 5.3vw, 4.2rem); line-height: .99; }
-.join-intro h1 span { display: block; color: var(--join-yellow); }
-.join-training-photo { display: none; }
+/* ---------- branch cards (step 1) and the chosen-branch card (step 2) ------ */
+.join-branch-lede { margin-bottom: 18px; }
 .join-branch-list {
-  border-top: 1px solid var(--join-line);
-  margin-top: 17px;
-}
-.join-branch-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.join-branch-card,
+.join-branch-summary {
+  position: relative;
+  display: grid;
+  align-content: end;
+  width: 100%;
+  min-height: 118px;
+  padding: 13px;
+  overflow: hidden;
+  border: 1px solid var(--join-line);
+  border-radius: var(--join-radius);
+  background: var(--join-surface);
+  text-align: left;
+  transition: border-color .15s ease;
+}
+.join-branch-card:hover { border-color: var(--join-yellow); }
+.join-branch-photo {
+  position: absolute;
+  inset: 0;
+  background-position: center 42%;
+  background-size: cover;
+  filter: grayscale(1) brightness(.5) contrast(1.08);
+}
+.join-branch-card::after,
+.join-branch-summary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgb(0 0 0 / .9), rgb(0 0 0 / .3) 58%, rgb(0 0 0 / .1));
+}
+.join-branch-card > *,
+.join-branch-summary > * { position: relative; z-index: 1; }
+/* The photo must stay out of flow; the rule above would otherwise make it
+   relative and push the copy down out of the card. */
+.join-branch-card > .join-branch-photo,
+.join-branch-summary > .join-branch-photo {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+.join-branch-badge {
+  position: absolute;
+  top: 11px;
+  left: 13px;
+  z-index: 2;
+  padding: 3px 7px;
+  border-radius: 4px;
+  background: rgb(0 0 0 / .6);
+  color: var(--join-button-fill);
+  font-size: .625rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+/* Bottom-aligned copy, with room kept clear for the badge above it. */
+.join-branch-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  align-self: end;
+  padding-top: 22px;
+}
+.join-branch-copy strong {
+  color: #fff;
+  font-family: var(--font-outfit), var(--font-inter), sans-serif;
+  font-size: 1.0625rem;
+  font-weight: 650;
+  letter-spacing: -.01em;
+}
+.join-branch-copy > span {
+  color: rgb(255 255 255 / .74);
+  font-size: .8125rem;
+  overflow-wrap: anywhere;
+}
+.join-branch-phone {
+  display: inline-flex;
   align-items: center;
-  gap: 10px 14px;
-  padding-block: 17px;
-  border-bottom: 1px solid var(--join-line);
+  gap: 5px;
+  margin-top: 2px;
 }
-.join-branch-detail { min-width: 0; }
-.join-branch-detail p {
-  margin-top: 5px;
-  color: var(--join-muted);
-  font-size: .875rem;
-  overflow-wrap: anywhere;
+.join-branch-phone svg { flex-shrink: 0; }
+.join-branch-summary .join-branch-change {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: 7px;
+  color: var(--join-button-fill);
+  font-size: .75rem;
+  font-weight: 650;
 }
-.join-phone-link {
-  color: var(--join-muted);
-  font-size: .875rem;
-  overflow-wrap: anywhere;
-}
-.join-phone-link svg { flex-shrink: 0; }
+.join-branch-summary { min-height: 124px; }
+.join-branch-summary:hover { border-color: var(--join-yellow); }
 
-.join-branch-action,
+.join-plan-stage { max-width: 34rem; }
+.join-result { max-width: 45rem; }
+
 .join-primary,
 .join-secondary {
   display: inline-flex;
@@ -181,7 +253,6 @@
   text-align: center;
   transition: background-color .15s ease, border-color .15s ease, color .15s ease;
 }
-.join-branch-action { color: var(--join-yellow); }
 .join-primary {
   border-color: var(--join-button-fill);
   background: var(--join-button-fill);
@@ -190,13 +261,10 @@
 .join-primary:hover:not(:disabled) { background: #ffda52; border-color: #ffda52; }
 .join-primary:disabled,
 .join-secondary:disabled { opacity: .65; cursor: wait; }
-.join-secondary:hover:not(:disabled),
-.join-branch-action:hover { border-color: var(--join-yellow); background: var(--join-surface); }
+.join-secondary:hover:not(:disabled) { border-color: var(--join-yellow); background: var(--join-surface); }
 .join-spinner { animation: join-spin .8s linear infinite; }
 @keyframes join-spin { to { transform: rotate(360deg); } }
 
-.join-plan-stage,
-.join-result { max-width: 45rem; }
 .join-stage-header {
   display: flex;
   flex-wrap: wrap;
@@ -272,26 +340,38 @@
 .join-plan-list li { border-bottom: 1px solid var(--join-line); }
 .join-plan-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) max-content 19px;
+  grid-template-columns: 18px minmax(0, 1fr) max-content;
   align-items: center;
-  gap: 8px 12px;
+  gap: 11px;
   width: 100%;
-  min-height: 65px;
-  padding: 9px 4px;
+  min-height: 60px;
+  padding: 9px 2px;
   text-align: left;
+  transition: background-color .15s ease;
 }
 .join-plan-row:hover:not(:disabled) { background: var(--join-surface); }
 .join-plan-row:disabled { cursor: not-allowed; }
-.join-plan-row > svg { color: var(--join-yellow); }
-.join-plan-row:disabled > svg { color: var(--join-muted); }
+.join-plan-radio {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  border: 1px solid var(--join-control-line);
+  border-radius: 50%;
+}
+.join-plan-row[aria-checked="true"] .join-plan-radio {
+  border-color: var(--join-yellow);
+  box-shadow: inset 0 0 0 4px var(--join-yellow);
+}
 .join-plan-name,
 .join-plan-price { display: grid; gap: 2px; }
 .join-plan-name { min-width: 0; overflow-wrap: anywhere; }
 .join-plan-name strong { font-size: .9375rem; font-weight: 650; }
 .join-plan-price { text-align: right; font-variant-numeric: tabular-nums; }
-.join-plan-price strong { color: var(--join-text); font-size: 1.125rem; }
-.join-plan-name > span,
-.join-plan-price > span { color: var(--join-muted); font-size: .8125rem; }
+.join-plan-price strong { color: var(--join-text); font-size: 1.0625rem; }
+.join-plan-row[aria-checked="true"] .join-plan-price strong { color: var(--join-text); }
+.join-plan-name > span { color: var(--join-muted); font-size: .8125rem; }
+.join-plan-row:disabled .join-plan-name,
+.join-plan-row:disabled .join-plan-price { opacity: .6; }
 .join-empty {
   padding-block: 17px;
   color: var(--join-muted);
@@ -369,6 +449,36 @@
 
 .join-summary-lines { margin: 0; }
 .join-summary h2 + .join-summary-lines { margin-top: 12px; }
+.join-summary-plan {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 7px;
+}
+.join-summary-plan strong {
+  font-family: var(--font-outfit), var(--font-inter), sans-serif;
+  font-size: .9375rem;
+  font-weight: 650;
+  letter-spacing: -.01em;
+  overflow-wrap: anywhere;
+}
+.join-summary-plan > span {
+  color: var(--join-yellow);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.join-summary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid var(--join-line);
+}
+.join-summary-actions .join-text-button { min-height: 34px; font-size: .8125rem; }
 .join-summary-lines > div {
   display: flex;
   justify-content: space-between;
@@ -409,6 +519,50 @@
 .join-visit-address { margin-top: 13px; }
 .join-result-actions { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 12px; }
 
+/* ---------- plan-step dock (image 7): selection + price stay on screen ---- */
+.join-dock {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 40;
+  border-top: 1px solid var(--join-control-line);
+  background: color-mix(in srgb, var(--join-surface) 94%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.join-dock-inner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-block: 10px max(10px, env(safe-area-inset-bottom));
+}
+.join-dock-selection { min-width: 0; flex: 1 1 auto; line-height: 1.3; }
+.join-dock-selection span {
+  display: block;
+  color: var(--join-muted);
+  font-size: .5625rem;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  line-height: 1.15;
+}
+.join-dock-selection strong {
+  display: block;
+  color: var(--join-text);
+  font-size: .75rem;
+  font-weight: 650;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.join-dock-action { display: flex; flex-shrink: 0; gap: 8px; }
+.join-dock-action .join-primary { min-height: 42px; font-size: .8125rem; }
+.join-dock-action .join-secondary { min-height: 42px; font-size: .8125rem; }
+/* Reserve the dock's height so the last plan row is never covered. */
+.join-page:has(.join-dock) .join-main {
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+}
+
 @media (min-width: 36rem) {
   .join-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -421,15 +575,8 @@
   .join-site-header-inner { min-height: 70px; }
   .join-main { padding-top: 30px; }
   .join-progress { margin-bottom: 38px; }
-  .join-branch-stage { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: clamp(30px, 6vw, 80px); }
-  .join-training-photo {
-    display: block;
-    aspect-ratio: 2 / 1;
-    margin-top: 23px;
-    background: var(--join-surface) url("/images/hero-poster.jpg") center 43% / cover no-repeat;
-    border-radius: var(--join-radius);
-  }
-  .join-branch-row { padding-block: 19px; }
+  .join-branch-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .join-branch-card { min-height: 148px; }
   .join-checkout { grid-template-columns: minmax(0, 1fr) minmax(16rem, 20rem); gap: 26px; align-items: start; }
   .join-summary { grid-column: 2; grid-row: 1; }
   .join-details-form { grid-column: 1; grid-row: 1; }

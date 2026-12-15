@@ -163,8 +163,29 @@
   inset: 0;
   background-position: center 42%;
   background-size: cover;
-  filter: grayscale(1) brightness(.5) contrast(1.08);
+  /* Colour by default, and greyed only where a real pointer can restore it.
+     Phones never fire :hover, so a hover-only reveal would leave the photo grey
+     forever on the device most people join from — the opposite of the desktop
+     behaviour the trainer card has. Coarse pointers therefore just see the
+     photo in colour, and :active (the finger press) darkens it for feedback. */
+  filter: none;
+  transition: filter .35s ease;
 }
+@media (hover: hover) {
+  .join-branch-photo { filter: grayscale(1) brightness(.5) contrast(1.08); }
+  .join-branch-card:hover .join-branch-photo,
+  .join-branch-summary:hover .join-branch-photo {
+    filter: none;
+  }
+}
+@media (hover: none) {
+  .join-branch-card:active .join-branch-photo,
+  .join-branch-summary:active .join-branch-photo {
+    filter: brightness(.72);
+  }
+}
+.join-branch-card:focus-visible .join-branch-photo,
+.join-branch-summary:focus-visible .join-branch-photo { filter: none; }
 .join-branch-card::after,
 .join-branch-summary::after {
   content: "";
@@ -593,4 +614,6 @@
 @media (prefers-reduced-motion: reduce) {
   .join-page :is(a, button) { transition: none; }
   .join-spinner { animation: none; }
+  /* The colour reveal is not motion, but its 400ms fade is a transition. */
+  .join-branch-photo { transition: none; }
 }

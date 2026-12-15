@@ -199,7 +199,7 @@ function TrainerCard({ trainer, isOwner = false }: { trainer: Trainer; isOwner?:
   }, [expanded, trainer.experience]);
 
   return (
-    <div className="bg-site-panel border border-site-line rounded-2xl overflow-hidden group hover:border-yellow-500/50 transition-all duration-300 hover:-translate-y-1">
+    <div className="public-trainer-card bg-site-panel border border-site-line rounded-2xl overflow-hidden group hover:border-yellow-500/50 transition-all duration-300 md:hover:-translate-y-1">
       {/* 7/8 is portrait, which is what a trainer photo is — they are all shot
           upright. Kept at every width rather than swapped for a landscape frame
           on phones: object-cover only ever shows part of the photo, so the frame
@@ -217,7 +217,7 @@ function TrainerCard({ trainer, isOwner = false }: { trainer: Trainer; isOwner?:
             alt={trainer.name}
             loading="lazy"
             decoding="async"
-            className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-500"
+            className="public-trainer-photo-img w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-500"
           />
         ) : (
           <div role="img" aria-label={`Portrait unavailable for ${trainer.name}`} className="w-full h-full flex items-center justify-center">

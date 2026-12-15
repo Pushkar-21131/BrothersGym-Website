@@ -19,6 +19,17 @@
 }
 .public-hero, .public-trainer-photo { --public-focus-ring: var(--color-yellow-500); }
 
+/* Trainer portraits: grey on desktop until hovered, in colour on touch.
+   Tailwind's `hover:` compiles to @media (hover: hover), so `group-hover:
+   grayscale-0` never fires on a phone — the portrait stayed grey for every
+   member browsing on mobile. Untouchable screens now drop the grayscale
+   outright, and a finger press dims the photo as tap feedback instead. */
+@media (hover: none) {
+  .public-trainer-photo-img { filter: grayscale(0); }
+  .public-trainer-card:active .public-trainer-photo-img { filter: brightness(.85); }
+}
+.public-trainer-photo a:focus-visible .public-trainer-photo-img { filter: grayscale(0); }
+
 :is(.public-site, .public-navbar, .public-footer, .public-chat) :is(a, button, summary) {
   touch-action: manipulation;
   -webkit-tap-highlight-color: rgb(234 179 8 / 0.2);

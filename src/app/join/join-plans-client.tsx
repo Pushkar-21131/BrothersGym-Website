@@ -37,6 +37,25 @@ const BRANCH_HOURS: Record<string, string> = {
   SP: "Split timings",
 };
 
+/**
+ * The branch card's photo.
+ *
+ * Keyed on code rather than stored in the DB: these are each branch's cover
+ * photo taken from its own Google listing. A branch with no entry falls back to
+ * the homepage still rather than rendering an empty card.
+ *
+ * Two different photos is the point — the cards previously shared one still,
+ * so the picker could not show what either branch actually looks like.
+ */
+const BRANCH_PHOTO: Record<string, string> = {
+  NR: "/images/branch-nangal-raya.jpg",
+  SP: "/images/branch-sagar-pur.jpg",
+};
+
+function branchPhoto(code: string) {
+  return BRANCH_PHOTO[code] ?? "/images/hero-poster.jpg";
+}
+
 /** Price per 30 days, so a 3-month and a 12-month row compare like for like. */
 function monthlyRate(plan: Pick<Plan, "price" | "durationDays">) {
   return Math.round((plan.price / plan.durationDays) * 30);
@@ -661,7 +680,7 @@ export default function JoinPlansClient({
                       >
                         <span
                           className="join-branch-photo"
-                          style={{ backgroundImage: 'url("/images/hero-poster.jpg")' }}
+                          style={{ backgroundImage: `url("${branchPhoto(branch.code)}")` }}
                           aria-hidden="true"
                         />
                         {BRANCH_HOURS[branch.code] && (
@@ -706,7 +725,7 @@ export default function JoinPlansClient({
             >
               <span
                 className="join-branch-photo"
-                style={{ backgroundImage: 'url("/images/hero-poster.jpg")' }}
+                style={{ backgroundImage: `url("${branchPhoto(selectedBranch.code)}")` }}
                 aria-hidden="true"
               />
               {BRANCH_HOURS[selectedBranch.code] && (

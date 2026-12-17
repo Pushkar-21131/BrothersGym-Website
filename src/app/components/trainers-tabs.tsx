@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Building2, MapPin, User } from "lucide-react";
 import { formatINR } from "@/lib/utils";
 import { resolveTrainerPhoto } from "@/lib/trainer-photo";
+import { useRevealOnScroll } from "@/app/components/use-reveal-on-scroll";
 
 // Add this component at the bottom of the file:
 function InstagramIcon({ size = 16, className = "" }: { size?: number; className?: string }) {
@@ -58,6 +59,9 @@ type Props = {
 
 export default function TrainersTabs({ branches, trainers, owners }: Props) {
   const [activeBranchId, setActiveBranchId] = useState<number>(branches[0]?.id || 0);
+  // Touch screens never hover; this brings the grey portraits into colour as
+  // they cross the middle of the screen, the phone equivalent of hover.
+  useRevealOnScroll(".public-trainer-card");
 
   const activeBranch = branches.find((b) => b.id === activeBranchId);
   const filteredTrainers = trainers.filter((t) => t.branchId === activeBranchId);

@@ -16,6 +16,7 @@ import { buildWhatsAppLink, formatDateIn } from "@/lib/whatsapp";
 import { formatINR, istDateString } from "@/lib/utils";
 import { CHECKOUT_LOGO_DATA_URI } from "@/lib/checkout-logo";
 import TurnstileWidget from "@/app/components/turnstile-widget";
+import { useRevealOnScroll } from "@/app/components/use-reveal-on-scroll";
 import { useSiteTheme } from "@/app/components/site-theme-select";
 import JoinHeader from "./join-header";
 
@@ -148,6 +149,9 @@ export default function JoinPlansClient({
   // every way of not paying lands on 4. Step 4 no longer takes any payment, so
   // there is no path from 4 to 5.
   const theme = useSiteTheme();
+  // Touch screens never hover; this brings the grey branch photos into colour
+  // as they cross the middle of the screen, the phone equivalent of hover.
+  useRevealOnScroll(".join-branch-card, .join-branch-summary");
   const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(1);
   const [selectedBranch, setSelectedBranch] = useState<Branch | null>(null);
   const [memberType, setMemberType] = useState<"new" | "renewal">("new");

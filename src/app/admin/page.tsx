@@ -7,11 +7,11 @@ import { DashboardPeriodForm, ReviewPaymentsButton } from "./dashboard-controls"
 import { dashboardHref, LEDGER_PAGE_SIZE, periodTitle, scheduledSalaryInPeriod, selectedDashboardPeriod, type LedgerKind } from "@/lib/dashboard-finance";
 import { dashboardTransactions } from "@/lib/dashboard-transactions";
 import { formatDateIn } from "@/lib/whatsapp";
-import { members, payments, equipmentExpenses, staff } from "@/db/schema";
+import { members, payments, equipmentExpenses, incomeEntries, staff } from "@/db/schema";
 import { sql, eq, and, lt, gte, lte, isNull } from "drizzle-orm";
 import {
   Users,
-  Wrench,
+  BookOpen,
   HandCoins,
   UserX,
   AlertTriangle,
@@ -35,7 +35,7 @@ async function getBranchStats(
   soon: string,
   cycle: { start: string; end: string }
 ) {
-  const [m, p, e, s, expired, expiring] = await Promise.all([
+  const [m, p, e, inc, s, expired, expiring] = await Promise.all([
     db
       .select({ count: sql<number>`count(*)` })
       .from(members)
@@ -73,6 +73,17 @@ async function getBranchStats(
           lte(equipmentExpenses.date, today < cycle.end ? today : cycle.end)
         )
       ),
+    // Money that came in with no member behind it — see incomeEntries.
+    db
+      .select({ total: sql<number>`coalesce(sum(${incomeEntries.amount}), 0)` })
+      .from(incomeEntries)
+      .where(
+        and(
+          eq(incomeEntries.branchId, branchId),
+          gte(incomeEntries.date, cycle.start),
+          lte(incomeEntries.date, today < cycle.end ? today : cycle.end)
+        )
+      ),
     // Scheduled wages follow each person's payday inside the selected range.
     db
       .select({ salary: staff.salary, joinDate: staff.joinDate })
@@ -101,13 +112,14 @@ async function getBranchStats(
   const totalMembers = Number(m[0]?.count) || 0;
   const totalRevenue = Number(p[0]?.total) || 0;
   const totalExpenses = Number(e[0]?.total) || 0;
+  const totalIncome = Number(inc[0]?.total) || 0;
   const salariesDue = s.reduce(
     (sum, item) => sum + scheduledSalaryInPeriod(item.joinDate, Number(item.salary) || 0, cycle, today),
     0
   );
   const expiredCount = Number(expired[0]?.count) || 0;
   const expiringCount = Number(expiring[0]?.count) || 0;
-  const profit = totalRevenue - totalExpenses - salariesDue;
+  const profit = totalRevenue + totalIncome - totalExpenses - salariesDue;
 
   return {
     totalMembers,
@@ -118,6 +130,7 @@ async function getBranchStats(
     online: Number(p[0]?.online) || 0,
     other: Number(p[0]?.other) || 0,
     totalExpenses,
+    totalIncome,
     salariesDue,
     profit,
     expiredCount,
@@ -143,7 +156,7 @@ export default async function AdminDashboard({ searchParams }: {
   const params = await searchParams;
   const { period: cycle, error: periodError } = selectedDashboardPeriod(params.from, params.to, today, params.cycle);
   const reviewOpen = params.review === "1";
-  const kind: LedgerKind = params.type === "equipment" ? "equipment" : "payments";
+  const kind: LedgerKind = params.type === "equipment" ? "equipment" : params.type === "income" ? "income" : "payments";
   const query = typeof params.q === "string" ? params.q.trim().slice(0, 80) : "";
   const requestedPage = Number(params.page ?? 1);
   const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? Math.min(requestedPage, 100_000) : 1;
@@ -177,6 +190,7 @@ export default async function AdminDashboard({ searchParams }: {
       online: acc.online + r.stats.online,
       other: acc.other + r.stats.other,
       totalExpenses: acc.totalExpenses + r.stats.totalExpenses,
+      totalIncome: acc.totalIncome + r.stats.totalIncome,
       salariesDue: acc.salariesDue + r.stats.salariesDue,
       profit: acc.profit + r.stats.profit,
       expiredCount: acc.expiredCount + r.stats.expiredCount,
@@ -191,6 +205,7 @@ export default async function AdminDashboard({ searchParams }: {
       online: 0,
       other: 0,
       totalExpenses: 0,
+      totalIncome: 0,
       salariesDue: 0,
       profit: 0,
       expiredCount: 0,
@@ -205,7 +220,7 @@ export default async function AdminDashboard({ searchParams }: {
     <>
       <div className="adm-head">
         <h1 className="adm-h1">Dashboard</h1>
-        <p className="adm-sub"><strong>{scopeLabel}</strong> · collections and costs</p>
+        <p className="adm-sub"><strong>{scopeLabel}</strong> · collections, other income and costs</p>
       </div>
       <DashboardPeriodForm key={`${cycle.start}:${cycle.end}:${periodError}`} period={cycle} today={today} error={periodError} reviewOpen={reviewOpen} kind={kind} />
       <div className="adm-finance-layout">
@@ -219,6 +234,7 @@ export default async function AdminDashboard({ searchParams }: {
           <div className="adm-finance-statement-body">
             <dl className="adm-finance-breakdown">
             <div><dt>Membership collections</dt><dd>{formatINR(combined.totalRevenue)}</dd></div>
+            <div><dt>Other income</dt><dd>{formatINR(combined.totalIncome)}</dd></div>
             <div><dt>Equipment expenses</dt><dd>−{formatINR(combined.totalExpenses)}</dd></div>
             <div><dt>Scheduled payroll</dt><dd>−{formatINR(combined.salariesDue)}</dd></div>
             </dl>
@@ -256,6 +272,7 @@ export default async function AdminDashboard({ searchParams }: {
             <h3>{branch.name}</h3>
             <dl>
               <div><dt>Collections</dt><dd>{formatINR(stats.totalRevenue)}</dd></div>
+              <div><dt>Other income</dt><dd>{formatINR(stats.totalIncome)}</dd></div>
               <div><dt>Equipment</dt><dd>{formatINR(stats.totalExpenses)}</dd></div>
               <div><dt>Payroll</dt><dd>{formatINR(stats.salariesDue)}</dd></div>
               <div><dt>Net profit</dt><dd className={stats.profit < 0 ? "negative" : "profit"}>{formatINR(stats.profit)}</dd></div>
@@ -263,18 +280,18 @@ export default async function AdminDashboard({ searchParams }: {
           </article>)}
         </div>
         <div className="adm-table-wrap">
-          <table className="adm-table"><thead><tr><th>Branch</th><th>Collections</th><th>Equipment</th><th>Payroll</th><th>Net profit</th></tr></thead>
+          <table className="adm-table"><thead><tr><th>Branch</th><th>Collections</th><th>Other income</th><th>Equipment</th><th>Payroll</th><th>Net profit</th></tr></thead>
             <tbody>{perBranchStats.map(({ branch, stats }) => <tr key={branch.id}>
-              <td>{branch.name}</td><td>{formatINR(stats.totalRevenue)}</td><td>{formatINR(stats.totalExpenses)}</td><td>{formatINR(stats.salariesDue)}</td><td>{formatINR(stats.profit)}</td>
+              <td>{branch.name}</td><td>{formatINR(stats.totalRevenue)}</td><td>{formatINR(stats.totalIncome)}</td><td>{formatINR(stats.totalExpenses)}</td><td>{formatINR(stats.salariesDue)}</td><td>{formatINR(stats.profit)}</td>
             </tr>)}</tbody>
           </table>
         </div>
       </section>}
       <h2 className="adm-h2 adm-finance-manage-title">Manage this gym</h2>
       <section className="adm-card">
-        {isHistoryEnabled() && <Jump href="/admin/history" icon={<History size={16} />} title="History" sub="See who changed a payment or expense" />}
+        {isHistoryEnabled() && <Jump href="/admin/history" icon={<History size={16} />} title="History" sub="See who changed a payment, income or expense" />}
         <Jump href="/admin/members" icon={<Users size={16} />} title="Members & renewals" sub="Renew a membership or update member details" />
-        <Jump href="/admin/equipment" icon={<Wrench size={16} />} title="Equipment expenses" sub="Record a purchase, repair or servicing cost" />
+        <Jump href="/admin/cash-book" icon={<BookOpen size={16} />} title="Cash book" sub="Record money received, purchases, repairs and servicing" />
         <Jump href="/admin/staff" icon={<HandCoins size={16} />} title="Staff & salaries" sub="Review current rates and scheduled paydays" />
       </section>
     </>

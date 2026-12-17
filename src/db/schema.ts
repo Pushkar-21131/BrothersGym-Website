@@ -255,6 +255,25 @@ export const equipmentExpenses = pgTable("equipment_expenses", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// ========== INCOME ==========
+// Money that came in with no member behind it — selling an old machine, rent
+// from part of the space, cash the owner put back in. The mirror of
+// equipmentExpenses on the Cash Book, and the second income line on the
+// dashboard's net profit.
+//
+// Owner-only: it is the owner's own account book, so there is no
+// createdBy column — staff can neither read nor write these rows.
+export const incomeEntries = pgTable("income_entries", {
+  id: serial("id").primaryKey(),
+  branchId: integer("branch_id")
+    .references(() => branches.id)
+    .notNull(),
+  source: text("source").notNull(),
+  amount: integer("amount").notNull(),
+  date: date("date").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // ========== APP USERS ==========
 // Owner: branchId = NULL (sees all branches)
 // Staff: branchId = specific branch (locked to that branch)

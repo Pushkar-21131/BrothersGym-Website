@@ -1,6 +1,6 @@
 import { addDaysIso, addMonthsIso, gymCycle } from "./utils";
 
-export type LedgerKind = "payments" | "equipment";
+export type LedgerKind = "payments" | "equipment" | "income";
 export type DashboardPeriod = { start: string; end: string };
 export const LEDGER_PAGE_SIZE = 25;
 
@@ -28,7 +28,16 @@ export type DashboardExpense = {
   branchCode: string | null;
 };
 
-export type DashboardTransaction = DashboardPayment | DashboardExpense;
+export type DashboardIncome = {
+  kind: "income";
+  id: number;
+  source: string;
+  amount: number;
+  date: string;
+  branchCode: string | null;
+};
+
+export type DashboardTransaction = DashboardPayment | DashboardExpense | DashboardIncome;
 
 export function validReceivedDate(value: unknown, today: string): value is string {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith("0000-") || value > today) return false;

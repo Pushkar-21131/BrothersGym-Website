@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { History, Users, RefreshCw, Wrench, UserRound, ChevronLeft, ChevronRight } from "lucide-react";
+import { History, Users, RefreshCw, Wrench, Banknote, UserRound, ChevronLeft, ChevronRight } from "lucide-react";
 import { and, count, desc, eq, gte, inArray, isNull, like, lte, not, or } from "drizzle-orm";
 import { db, pool } from "@/db";
 import { activityLogs, branches } from "@/db/schema";
@@ -18,14 +18,14 @@ const PERIOD_LABELS: Record<HistoryPeriod, string> = {
 };
 const CATEGORIES = [
   ["all", "All changes"], ["members", "Member details"],
-  ["renewals", "Membership renewals"], ["equipment", "Equipment expenses"], ["other", "Other changes"],
+  ["renewals", "Membership renewals"], ["equipment", "Cash book entries"], ["other", "Other changes"],
 ] as const;
 
 function categoryFilter(category: string) {
   if (category === "members") return and(like(activityLogs.event, "member.%"), not(eq(activityLogs.event, "member.renewed")));
   if (category === "renewals") return eq(activityLogs.event, "member.renewed");
-  if (category === "equipment") return like(activityLogs.event, "equipment.%");
-  if (category === "other") return and(not(like(activityLogs.event, "member.%")), not(like(activityLogs.event, "equipment.%")));
+  if (category === "equipment") return or(like(activityLogs.event, "equipment.%"), like(activityLogs.event, "income.%"));
+  if (category === "other") return and(not(like(activityLogs.event, "member.%")), not(like(activityLogs.event, "equipment.%")), not(like(activityLogs.event, "income.%")));
   return undefined;
 }
 
@@ -128,8 +128,8 @@ export default async function HistoryPage({ searchParams }: {
       </div> : <section className="adm-card adm-history-list" aria-label="Recent changes">
         {rows.map((entry) => {
           const isRenewal = entry.event === "member.renewed";
-          const Icon = entry.event.startsWith("equipment.") ? Wrench : isRenewal ? RefreshCw : entry.event.startsWith("member.") ? Users : History;
-          const tone = entry.event.endsWith("deleted") || entry.event.endsWith("voided") ? "tone-red" : isRenewal ? "tone-green" : "tone-blue";
+          const Icon = entry.event.startsWith("income.") ? Banknote : entry.event.startsWith("equipment.") ? Wrench : isRenewal ? RefreshCw : entry.event.startsWith("member.") ? Users : History;
+          const tone = entry.event.endsWith("deleted") || entry.event.endsWith("voided") ? "tone-red" : entry.event.startsWith("income.") || isRenewal ? "tone-green" : "tone-blue";
           return <article key={entry.id} className="adm-history-entry">
             <div className="adm-history-top">
               <span className={`adm-feed-icon ${tone}`}><Icon size={16} /></span>

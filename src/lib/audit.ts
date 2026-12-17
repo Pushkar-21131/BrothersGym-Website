@@ -54,6 +54,10 @@ export type AuditEvent =
   | "equipment.added"
   | "equipment.updated"
   | "equipment.deleted"
+  // Income events — money received outside membership payments
+  | "income.added"
+  | "income.updated"
+  | "income.deleted"
   | "enquiry.created"
   | "enquiry.updated"
   | "enquiry.deleted"

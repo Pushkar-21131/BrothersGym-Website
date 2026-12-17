@@ -32,6 +32,7 @@ for (const [start, end] of [["2026-11-22", "2026-12-01"], ["2026-11-20", "2026-1
 assert.equal(periodTitle({ start: "2026-11-13", end: "2026-11-13" }), "13 Nov 2026");
 assert.equal(periodTitle(range), "1 Nov 2026 – 21 Nov 2026");
 assert.equal(dashboardHref(range, "equipment", "Belt & repair", 2), "/admin?from=2026-11-01&to=2026-11-21&review=1&type=equipment&q=Belt+%26+repair&page=2#transactions");
+assert.equal(dashboardHref(range, "income", "Rent", 1), "/admin?from=2026-11-01&to=2026-11-21&review=1&type=income&q=Rent#transactions");
 assert.equal(dashboardSummaryHref(range), "/admin?from=2026-11-01&to=2026-11-21");
 assert.equal(scheduledSalaryInPeriod("2025-01-10", 1500, range, today), 1500);
 assert.equal(scheduledSalaryInPeriod("2025-01-10", 1500, { start: "2026-11-15", end: "2026-12-14" }, today), 0);

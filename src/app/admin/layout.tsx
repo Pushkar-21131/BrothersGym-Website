@@ -3,7 +3,7 @@ import { ReactNode } from "react";
 import {
   Users,
   UserCircle,
-  Wrench,
+  BookOpen,
   LayoutDashboard,
   Briefcase,
   MessageCircle,
@@ -248,8 +248,8 @@ export default async function AdminLayout({ children }: { children: ReactNode })
           </AdmNavLink>
         )}
         {canSeeEquipment && (
-          <AdmNavLink href="/admin/equipment" icon={<Wrench size={17} />}>
-            Equipment
+          <AdmNavLink href="/admin/cash-book" icon={<BookOpen size={17} />}>
+            Cash Book
           </AdmNavLink>
         )}
         {canSeeImport && (

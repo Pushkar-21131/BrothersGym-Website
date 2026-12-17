@@ -134,6 +134,13 @@
       "when": 1795016695480,
       "tag": "0018_activity_history",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797359997829,
+      "tag": "0019_income_entries",
+      "breakpoints": true
     }
   ]
 }

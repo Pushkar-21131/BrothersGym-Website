@@ -67,7 +67,7 @@ below. In local development, the defaults are `/login` for staff and
 | `/admin/plans` | Branch-specific plans and prices, with or without cardio and durations of 1–12 months; activate or deactivate plans |
 | `/admin/reminders` | Expiry reminders with prefilled WhatsApp messages; MSG91 SMS is integrated but off at launch |
 | `/admin/import` | Spreadsheet member import with preview and validation |
-| `/admin/equipment` | Equipment inventory and cost records with Excel/PDF export |
+| `/admin/cash-book` | The owner's account book: equipment expenses and other money received (sales, rent, deposits) with a running net, search and Excel/PDF export. Owner-only for money in; the old `/admin/equipment` URL redirects here |
 | `/admin/trainers` | Trainer and owner profiles for the public site |
 | `/admin/reviews` | Public member reviews, including rating, visibility and ordering |
 | `/admin/staff` | Employee records for trainers, workers and cleaners, with salary tracking and export |
@@ -305,7 +305,7 @@ npm run dev               # http://localhost:3000
 ```
 
 Use `migrate` for this project's database setup. It replays the journaled files
-in `drizzle/` (`0000_`–`0018_`) in order, preserving a reproducible migration
+in `drizzle/` (`0000_`–`0019_`) in order, preserving a reproducible migration
 history. `push` compares `src/db/schema.ts` directly with the database and
 applies the differences without recording migrations; it can drop columns it
 does not recognise. See `scripts/BACKUP.md` for taking a dump first.

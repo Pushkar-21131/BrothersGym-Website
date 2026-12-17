@@ -17,6 +17,14 @@ import { withSentryConfig } from "@sentry/nextjs/config";
 // skips (api routes, /_next, static assets), which is where `nosniff` and
 // `X-Frame-Options` earn their keep.
 const nextConfig: NextConfig = {
+  // Equipment became one side of the Cash Book, so saved links and bookmarks
+  // must follow it rather than 404.
+  async redirects() {
+    return [
+      { source: "/admin/equipment", destination: "/admin/cash-book", permanent: false },
+    ];
+  },
+
   async headers() {
     return [
       {

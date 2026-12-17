@@ -29,5 +29,10 @@ assert.equal(changes[1].before, "Not recorded");
 assert.deepEqual(activityChanges({ feeAmount: 1200 }, { feeAmount: 1200 }), []);
 assert.deepEqual(activityChanges({ equipmentName: "Bench", cost: 1000 }, { equipmentName: "Bench", cost: 1500 })[0],
   { field: "cost", label: "Cost", before: "₹1,000", after: "₹1,500" });
+assert.deepEqual(activityChanges({ source: "Rent", amount: 5000 }, { source: "Shop rent", amount: 6000 }),
+  [
+    { field: "source", label: "Source", before: "Rent", after: "Shop rent" },
+    { field: "amount", label: "Amount", before: "₹5,000", after: "₹6,000" },
+  ]);
 
 console.log("Activity history: scheduled noon IST activation, date boundaries, rolling retention, real changes and excluded fields passed.");

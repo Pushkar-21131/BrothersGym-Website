@@ -252,7 +252,7 @@ export async function getFirstAllowedAdminPath(): Promise<string> {
     ["members", "/admin/members"],
     ["enquiries", "/admin/enquiries"],
     ["reminders", "/admin/reminders"],
-    ["equipment", "/admin/equipment"],
+    ["equipment", "/admin/cash-book"],
     ["staff", "/admin/staff"],
     ["trainers", "/admin/trainers"],
     ["import", "/admin/import"],

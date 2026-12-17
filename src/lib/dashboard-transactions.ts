@@ -1,6 +1,6 @@
 import { and, count, desc, eq, gte, ilike, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { branches, equipmentExpenses, members, payments } from "@/db/schema";
+import { branches, equipmentExpenses, incomeEntries, members, payments } from "@/db/schema";
 import { istDateString } from "./utils";
 import { LEDGER_PAGE_SIZE, type DashboardTransaction, type LedgerKind } from "./dashboard-finance";
 
@@ -19,6 +19,18 @@ export async function dashboardTransactions(branchIds: number[], start: string, 
       db.select({ total: count() }).from(equipmentExpenses).where(filter),
     ]);
     return { rows: rows.map((row): DashboardTransaction => ({ ...row, kind: "equipment" })), total: Number(totals[0]?.total ?? 0) };
+  }
+  if (kind === "income") {
+    const filter = and(inArray(incomeEntries.branchId, branchIds), gte(incomeEntries.date, start), lte(incomeEntries.date, end),
+      query ? ilike(incomeEntries.source, search) : undefined);
+    const [rows, totals] = await Promise.all([
+      db.select({ id: incomeEntries.id, source: incomeEntries.source, amount: incomeEntries.amount,
+        date: incomeEntries.date, branchCode: branches.code })
+        .from(incomeEntries).leftJoin(branches, eq(incomeEntries.branchId, branches.id)).where(filter)
+        .orderBy(desc(incomeEntries.date), desc(incomeEntries.id)).limit(LEDGER_PAGE_SIZE).offset((page - 1) * LEDGER_PAGE_SIZE),
+      db.select({ total: count() }).from(incomeEntries).where(filter),
+    ]);
+    return { rows: rows.map((row): DashboardTransaction => ({ ...row, kind: "income" })), total: Number(totals[0]?.total ?? 0) };
   }
   const filter = and(inArray(payments.branchId, branchIds), isNull(payments.voidedAt), gte(payments.date, start), lte(payments.date, end),
     query ? or(ilike(members.name, search), ilike(sql`${members.gymId}::text`, gymSearch)) : undefined);

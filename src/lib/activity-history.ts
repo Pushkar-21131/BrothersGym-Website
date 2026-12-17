@@ -25,6 +25,9 @@ export const ACTIVITY_LABELS: Record<string, string> = {
   "equipment.added": "Equipment expense added",
   "equipment.updated": "Equipment expense updated",
   "equipment.deleted": "Equipment expense deleted",
+  "income.added": "Money received added",
+  "income.updated": "Money received updated",
+  "income.deleted": "Money received deleted",
   "staff.created": "Staff member added",
   "staff.updated": "Staff details updated",
   "staff.deleted": "Staff member deleted",
@@ -74,12 +77,13 @@ const FIELD_LABELS: Record<string, string> = {
   gender: "Gender", planType: "Plan", leftGym: "Left gym", leftGymDate: "Left gym date",
   leftGymReason: "Reason for leaving", leftGymNote: "Leaving note",
   equipmentName: "Equipment", cost: "Cost", date: "Expense date",
+  source: "Source", amount: "Amount",
 };
 
 function displayValue(field: string, value: unknown): string {
   if (value === null || value === undefined || value === "") return "Not recorded";
   if (typeof value === "boolean") return value ? "Yes" : "No";
-  if (field === "feeAmount" || field === "cost") return `₹${Number(value).toLocaleString("en-IN")}`;
+  if (field === "feeAmount" || field === "cost" || field === "amount") return `₹${Number(value).toLocaleString("en-IN")}`;
   return String(value).slice(0, 500);
 }
 

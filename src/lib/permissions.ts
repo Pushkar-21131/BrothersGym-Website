@@ -73,14 +73,14 @@ export const PERMISSION_MODULES: PermissionModule[] = [
   },
   {
     key: "equipment",
-    label: "Equipment",
-    description: "Track gym equipment and expenses",
+    label: "Cash Book",
+    description: "Track equipment expenses and other money received",
     allowAddOnly: true,
     actions: [
-      { key: "canView", label: "View equipment" },
-      { key: "canAdd", label: "Add equipment entries" },
-      { key: "canEdit", label: "Edit equipment" },
-      { key: "canDelete", label: "Delete equipment" },
+      { key: "canView", label: "View cash book" },
+      { key: "canAdd", label: "Add expense entries" },
+      { key: "canEdit", label: "Edit expenses" },
+      { key: "canDelete", label: "Delete expenses" },
     ],
   },
   {

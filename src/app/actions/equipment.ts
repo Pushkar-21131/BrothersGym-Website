@@ -87,7 +87,7 @@ export async function addEquipmentAction(formData: FormData) {
       createdByName: user?.name ?? null,
     }));
 
-    revalidatePath("/admin/equipment");
+    revalidatePath("/admin/cash-book");
     revalidatePath("/admin");
     return { success: true };
   } catch (error) {
@@ -130,7 +130,7 @@ export async function updateEquipmentAction(id: number, formData: FormData) {
       }
     });
 
-    revalidatePath("/admin/equipment");
+    revalidatePath("/admin/cash-book");
     revalidatePath("/admin");
     return { success: true };
   } catch (error) {
@@ -157,7 +157,7 @@ export async function deleteEquipmentAction(id: number) {
       branchId: existing.branchId, subjectId: id,
     }, async (tx) => tx.delete(equipmentExpenses).where(eq(equipmentExpenses.id, id)));
 
-    revalidatePath("/admin/equipment");
+    revalidatePath("/admin/cash-book");
     revalidatePath("/admin");
     return { success: true };
   } catch (error) {

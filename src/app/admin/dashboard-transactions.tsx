@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight, Pencil, RefreshCw, Search, X } from "lucide-react";
 import { correctPaymentDateAction } from "@/app/actions/dashboard";
 import { deleteEquipmentAction, updateEquipmentAction } from "@/app/actions/equipment";
-import { dashboardHref, dashboardSummaryHref, paymentMethodLabel, validReceivedDate, type DashboardPeriod, type DashboardExpense, type DashboardPayment, type DashboardTransaction, type LedgerKind } from "@/lib/dashboard-finance";
+import { deleteIncomeAction, updateIncomeAction } from "@/app/actions/income";
+import { dashboardHref, dashboardSummaryHref, paymentMethodLabel, validReceivedDate, type DashboardPeriod, type DashboardExpense, type DashboardIncome, type DashboardPayment, type DashboardTransaction, type LedgerKind } from "@/lib/dashboard-finance";
 import { formatGymId, formatINR } from "@/lib/utils";
 import { formatDateIn } from "@/lib/whatsapp";
 
@@ -57,6 +58,7 @@ export default function DashboardTransactions({ rows, total, page, pages, kind, 
     <nav className="adm-finance-tabs" aria-label="Transaction type">
       <Link href={dashboardHref(period)} className={kind === "payments" ? "active" : ""} aria-current={kind === "payments" ? "page" : undefined}>Membership payments</Link>
       <Link href={dashboardHref(period, "equipment")} className={kind === "equipment" ? "active" : ""} aria-current={kind === "equipment" ? "page" : undefined}>Equipment expenses</Link>
+      <Link href={dashboardHref(period, "income")} className={kind === "income" ? "active" : ""} aria-current={kind === "income" ? "page" : undefined}>Other income</Link>
     </nav>
     <form className="adm-finance-search" method="get" action="/admin#transactions" key={`${period.start}:${period.end}:${kind}:${query}`}>
       <input type="hidden" name="from" value={period.start} />
@@ -66,33 +68,38 @@ export default function DashboardTransactions({ rows, total, page, pages, kind, 
       <div className="adm-search">
         <Search size={16} />
         <input type="search" name="q" defaultValue={query} maxLength={80} aria-label="Search transactions"
-          placeholder={kind === "payments" ? "Member name or gym ID" : "Equipment or recorded by"} />
+          placeholder={kind === "payments" ? "Member name or gym ID" : kind === "income" ? "Income source" : "Equipment or recorded by"} />
       </div>
       <button type="submit" className="adm-btn">Search</button>
     </form>
     {notice && <p className="adm-finance-notice" role="status">
       {notice.text} {notice.date && (notice.date < period.start || notice.date > period.end) && <Link href={dashboardHref({ start: notice.date, end: notice.date })}>View that date <ChevronRight size={13} /></Link>}
     </p>}
-    <p className="adm-finance-list-count">{total} {kind === "payments" ? total === 1 ? "payment" : "payments" : total === 1 ? "expense" : "expenses"}{query ? " matching your search" : " in these dates"}</p>
+    <p className="adm-finance-list-count">{total} {kind === "payments" ? total === 1 ? "payment" : "payments" : kind === "income" ? total === 1 ? "income entry" : "income entries" : total === 1 ? "expense" : "expenses"}{query ? " matching your search" : " in these dates"}</p>
     {rows.length === 0 ? <div className="adm-finance-empty">
-      <h3>{query ? "No matching transactions" : kind === "payments" ? "No payments in these dates" : "No equipment expenses in these dates"}</h3>
-      <p>{query ? kind === "payments" ? "Try a member name or gym ID." : "Try an equipment name or the person who recorded it." : "Change the date range to review other entries."}</p>
-      {kind === "equipment" && <Link href="/admin/equipment">Log an equipment purchase or repair <ChevronRight size={14} /></Link>}
+      <h3>{query ? "No matching transactions" : kind === "payments" ? "No payments in these dates" : kind === "income" ? "No income in these dates" : "No equipment expenses in these dates"}</h3>
+      <p>{query ? kind === "payments" ? "Try a member name or gym ID." : kind === "income" ? "Try an income source." : "Try an equipment name or the person who recorded it." : "Change the date range to review other entries."}</p>
+      {kind === "equipment" && <Link href="/admin/cash-book">Log an equipment purchase or repair <ChevronRight size={14} /></Link>}
+      {kind === "income" && <Link href="/admin/cash-book">Add money received <ChevronRight size={14} /></Link>}
     </div> : <div className="adm-finance-entries">
-      {rows.map((row) => <article className={`adm-finance-entry${editing === row.id ? " editing" : ""}`} key={row.id}>
+      {rows.map((row) => <article className={`adm-finance-entry${editing === row.id ? " editing" : ""}`} key={`${row.kind}-${row.id}`}>
         <div className="adm-finance-entry-line">
           <div className="adm-finance-entry-details">
-            <h3>{row.kind === "payment" ? row.memberName ?? "Deleted member" : row.equipmentName}</h3>
+            <h3>{row.kind === "payment" ? row.memberName ?? "Deleted member" : row.kind === "income" ? row.source : row.equipmentName}</h3>
             <p>
-              {formatDateIn(row.date)} · {row.kind === "payment" ? paymentMethodLabel(row.method) : "Equipment"}
+              {formatDateIn(row.date)} · {row.kind === "payment" ? paymentMethodLabel(row.method) : row.kind === "income" ? "Income" : "Equipment"}
               {row.kind === "payment" && row.gymId !== null && ` · #${formatGymId(row.gymId, row.planType)}`}
               {showBranch && row.branchCode && ` · ${row.branchCode}`}
             </p>
             {row.kind === "payment" && row.recordedDate && row.recordedDate !== row.date && <p className="adm-finance-entry-note">Entered {formatDateIn(row.recordedDate)}</p>}
             {row.kind === "equipment" && row.createdByName && <p className="adm-finance-entry-note">Recorded by {row.createdByName}</p>}
           </div>
-          <strong className={`adm-finance-entry-amount${row.kind === "equipment" ? " outgoing" : ""}`}>{row.kind === "equipment" ? "−" : ""}{formatINR(row.amount)}</strong>
-          {row.kind === "equipment" || row.canCorrectDate ? <button type="button" className="adm-finance-edit-trigger"
+          <strong className={`adm-finance-entry-amount${row.kind === "equipment" ? " outgoing" : ""}`}>{row.kind === "equipment" ? "−" : row.kind === "income" ? "+" : ""}{formatINR(row.amount)}</strong>
+          {row.kind === "income" ? <button type="button" className="adm-finance-edit-trigger"
+            aria-label={`Edit ${row.source}`}
+            disabled={saving} aria-expanded={editing === row.id} onClick={() => { setNotice(null); setEditing(editing === row.id ? null : row.id); }}>
+            <Pencil size={14} /><span>Edit</span>
+          </button> : row.kind === "equipment" || row.canCorrectDate ? <button type="button" className="adm-finance-edit-trigger"
             aria-label={row.kind === "payment" ? `Correct received date for ${row.memberName ?? "deleted member"}` : `Edit ${row.equipmentName}`}
             disabled={saving} aria-expanded={editing === row.id} onClick={() => { setNotice(null); setEditing(editing === row.id ? null : row.id); }}>
             <Pencil size={14} /><span>{row.kind === "payment" ? "Edit date" : "Edit"}</span>
@@ -100,7 +107,9 @@ export default function DashboardTransactions({ rows, total, page, pages, kind, 
         </div>
         {editing === row.id && (row.kind === "payment"
           ? <PaymentDateEditor row={row} today={today} period={period} onCancel={() => setEditing(null)} onSaved={saved} onBusyChange={setSaving} />
-          : <ExpenseEditor row={row} today={today} onCancel={() => setEditing(null)} onSaved={saved} onBusyChange={setSaving} />)}
+          : row.kind === "income"
+            ? <IncomeEditor row={row} today={today} onCancel={() => setEditing(null)} onSaved={saved} onBusyChange={setSaving} />
+            : <ExpenseEditor row={row} today={today} onCancel={() => setEditing(null)} onSaved={saved} onBusyChange={setSaving} />)}
       </article>)}
     </div>}
     {pages > 1 && <nav className="adm-finance-pagination" aria-label="Transaction pages">
@@ -216,6 +225,67 @@ function ExpenseEditor({ row, today, onCancel, onSaved, onBusyChange }: {
     </div>
     {error && <p className="adm-finance-error" role="alert">{error}</p>}
     <div className="adm-finance-editor-actions"><button type="submit" disabled={saving} className="adm-btn primary">{saving ? "Saving…" : "Save expense"}</button>
+      <button type="button" disabled={saving} onClick={onCancel} className="adm-btn">Cancel</button>
+      <button type="button" disabled={saving} onClick={remove} className="adm-btn danger adm-finance-delete">Delete entry</button></div>
+  </form>;
+}
+
+function IncomeEditor({ row, today, onCancel, onSaved, onBusyChange }: {
+  row: DashboardIncome; today: string; onCancel: () => void; onSaved: (text: string, date?: string) => void; onBusyChange: (busy: boolean) => void;
+}) {
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const lock = useRef(false);
+
+  async function remove() {
+    if (lock.current || !confirm(`Delete the ${formatINR(row.amount)} income entry for ${row.source}? This will update the selected period's profit.`)) return;
+    lock.current = true;
+    setSaving(true);
+    onBusyChange(true);
+    setError("");
+    try {
+      const result = await deleteIncomeAction(row.id);
+      if (result.error) setError(result.error);
+      else onSaved("Income entry removed.");
+    } catch {
+      setError("Could not reach the server. Refresh the dashboard before trying again.");
+    } finally {
+      lock.current = false;
+      setSaving(false);
+      onBusyChange(false);
+    }
+  }
+
+  async function save(data: FormData) {
+    if (lock.current) return;
+    lock.current = true;
+    setSaving(true);
+    onBusyChange(true);
+    setError("");
+    try {
+      const result = await updateIncomeAction(row.id, data);
+      if (result.error) setError(result.error);
+      else onSaved("Income entry updated.");
+    } catch {
+      setError("Could not reach the server. Refresh the dashboard before trying again.");
+    } finally {
+      lock.current = false;
+      setSaving(false);
+      onBusyChange(false);
+    }
+  }
+
+  return <form action={save} className="adm-finance-editor">
+    <div className="adm-field"><label className="adm-label" htmlFor={`income-source-${row.id}`}>Source</label>
+      <input id={`income-source-${row.id}`} name="source" required maxLength={200} defaultValue={row.source} disabled={saving} className="adm-input" /></div>
+    <div className="adm-form-grid">
+      <div className="adm-field"><label className="adm-label" htmlFor={`income-amount-${row.id}`}>Amount (₹)</label>
+        <input id={`income-amount-${row.id}`} type="number" name="amount" required min={1} step={1} defaultValue={row.amount} disabled={saving} className="adm-input" /></div>
+      <div className="adm-field"><label className="adm-label" htmlFor={`income-date-${row.id}`}>Received on</label>
+        <input id={`income-date-${row.id}`} type="date" name="date" required max={today} defaultValue={row.date} disabled={saving} className="adm-input" /></div>
+    </div>
+    {error && <p className="adm-finance-error" role="alert">{error}</p>}
+    <div className="adm-finance-editor-actions"><button type="submit" disabled={saving} className="adm-btn primary">{saving ? "Saving…" : "Save income"}</button>
       <button type="button" disabled={saving} onClick={onCancel} className="adm-btn">Cancel</button>
       <button type="button" disabled={saving} onClick={remove} className="adm-btn danger adm-finance-delete">Delete entry</button></div>
   </form>;

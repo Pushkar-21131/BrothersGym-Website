@@ -8,7 +8,10 @@
 # next.config.ts intentionally has no `output` setting; the plugin expects that.
 
 [build]
-  command = "npm run build"
+  # The ensure step is additive and idempotent: production was provisioned by
+  # hand, so a deploy must not assume the database already knows about every
+  # table the code reads.
+  command = "npm run db:ensure && npm run build"
   publish = ".next"
 
 [build.environment]

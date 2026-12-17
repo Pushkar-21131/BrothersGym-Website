@@ -74,6 +74,8 @@ async function getBranchStats(
         )
       ),
     // Money that came in with no member behind it — see incomeEntries.
+    // A deploy can land before migration 0019 runs, and a missing table must
+    // not take the whole dashboard down with it.
     db
       .select({ total: sql<number>`coalesce(sum(${incomeEntries.amount}), 0)` })
       .from(incomeEntries)
@@ -83,7 +85,11 @@ async function getBranchStats(
           gte(incomeEntries.date, cycle.start),
           lte(incomeEntries.date, today < cycle.end ? today : cycle.end)
         )
-      ),
+      )
+      .catch((error: unknown) => {
+        console.error("income_entries total unavailable:", error);
+        return [{ total: 0 }];
+      }),
     // Scheduled wages follow each person's payday inside the selected range.
     db
       .select({ salary: staff.salary, joinDate: staff.joinDate })

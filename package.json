@@ -11,7 +11,8 @@
     "audit:check": "npm audit --audit-level=high",
     "audit:full": "npm audit",
     "db:backup": "node scripts/backup-db.mjs",
-    "db:restore": "node scripts/restore-db.mjs"
+    "db:restore": "node scripts/restore-db.mjs",
+    "db:ensure": "node scripts/ensure-income-table.mjs"
   },
   "dependencies": {
     "@sentry/nextjs": "^10.65.0",
